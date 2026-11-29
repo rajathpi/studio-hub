@@ -4,43 +4,57 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Board Studio</title>
-<meta name="description" content="Keyboard-first diagram board for explaining systems live: flat blocks, tidy arrows, groups, autosave, PNG/SVG export.">
+<meta name="description" content="Keyboard-first diagram board for explaining systems live: flat blocks, tidy arrows, frames, find, speed rounds, share links, autosave, PNG/SVG export.">
 <!-- Inter Tight from jsdelivr: the hub's smoke test allows only that CDN -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter-tight@5.2.7/500.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter-tight@5.2.7/600.css">
 <style>
-  :root { --ink:#1d1d1b; --dim:#6f6c66; --line:#e3e0d8; --sel:#2f6fde; --bg:#fbfaf7; }
+  :root { --ink:#1d1d1b; --dim:#6f6c66; --line:#e3e0d8; --sel:#2f6fde; --bg:#fbfaf7; --card:#fff; --hover:#f0eee8; --kbd:#f3f1ec; }
   * { box-sizing:border-box; }
   html, body { margin:0; height:100%; background:var(--bg); color:var(--ink); font:14px/1.4 "Inter Tight", "Segoe UI", system-ui, sans-serif; overflow:hidden; }
   #bar { position:fixed; top:12px; left:12px; right:12px; display:flex; gap:6px; align-items:center; flex-wrap:wrap; z-index:5; pointer-events:none; }
   #bar > * { pointer-events:auto; }
-  .grp { display:flex; gap:2px; background:#fff; border:1px solid var(--line); border-radius:10px; padding:3px; box-shadow:0 2px 10px rgba(0,0,0,.05); }
+  .grp { display:flex; gap:2px; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:3px; box-shadow:0 2px 10px rgba(0,0,0,.05); }
   button, select { font:inherit; color:var(--ink); background:transparent; border:0; border-radius:7px; padding:6px 9px; cursor:pointer; }
-  button:hover, select:hover { background:#f0eee8; }
+  button:hover, select:hover { background:var(--hover); }
+  button:focus-visible, select:focus-visible { outline:2px solid var(--sel); outline-offset:1px; }
   button.on { background:#e8effc; color:var(--sel); }
+  #boardSel { max-width:220px; text-overflow:ellipsis; }
   .ico { display:grid; place-items:center; width:32px; height:32px; padding:0; position:relative; }
   .ico small { position:absolute; right:2px; bottom:0; font-size:9px; color:var(--dim); }
   .stamp { margin-left:auto; color:var(--dim); font-size:12px; background:rgba(251,250,247,.9); padding:4px 8px; border-radius:6px; }
   #hint { position:fixed; left:12px; bottom:12px; color:var(--dim); font-size:12.5px; background:rgba(251,250,247,.92); padding:6px 10px; border-radius:8px; z-index:5; }
   #stage { position:fixed; inset:0; width:100vw; height:100vh; display:block; touch-action:none; }
   #stage.panning { cursor:grabbing; }
-  #edit { position:fixed; z-index:9; display:none; resize:none; border:2px solid var(--sel); border-radius:8px; padding:6px 8px; font:600 16px/1.3 "Inter Tight", "Segoe UI", system-ui, sans-serif; background:#fff; color:var(--ink); outline:none; box-shadow:0 6px 24px rgba(0,0,0,.12); }
-  #help { position:fixed; inset:0; display:none; place-items:center; background:rgba(20,20,18,.35); z-index:20; }
-  #help.show { display:grid; }
-  #help .card { background:#fff; border-radius:14px; padding:22px 26px; max-width:620px; width:calc(100% - 32px); max-height:90vh; overflow:auto; box-shadow:0 20px 60px rgba(0,0,0,.2); }
-  #help h2 { margin:0 0 10px; font-size:18px; }
-  #help .card { max-width:980px; }
+  #edit { position:fixed; z-index:9; display:none; resize:none; border:2px solid var(--sel); border-radius:8px; padding:6px 8px; font:600 16px/1.3 "Inter Tight", "Segoe UI", system-ui, sans-serif; background:var(--card); color:var(--ink); outline:none; box-shadow:0 6px 24px rgba(0,0,0,.12); }
+  .modal { position:fixed; inset:0; display:none; place-items:center; background:rgba(20,20,18,.35); z-index:20; }
+  .modal.show { display:grid; }
+  .modal .card { background:var(--card); border-radius:14px; padding:22px 26px; max-width:980px; width:calc(100% - 32px); max-height:90vh; overflow:auto; box-shadow:0 20px 60px rgba(0,0,0,.2); outline:none; }
+  .modal h2 { margin:0 0 10px; font-size:18px; }
+  #racepick .card { max-width:560px; }
+  #raceList { padding-left:0; list-style:none; margin:10px 0; }
+  #raceList li { display:flex; gap:10px; align-items:baseline; padding:8px 10px; border-radius:8px; cursor:pointer; }
+  #raceList li:hover { background:var(--hover); }
+  #raceList .best { margin-left:auto; color:var(--dim); font-size:12.5px; white-space:nowrap; }
   .dim { color:var(--dim); }
   .keys { display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:6px 26px; }
   .keys h3 { font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); margin:12px 0 4px; }
   .keys table { border-collapse:collapse; width:100%; }
-  .keys td { padding:5px 10px 5px 0; border-bottom:1px solid #f0eee8; vertical-align:top; font-size:13.5px; }
+  .keys td { padding:5px 10px 5px 0; border-bottom:1px solid var(--hover); vertical-align:top; font-size:13.5px; }
   .keys td:first-child { white-space:nowrap; width:1%; }
-  #mode { position:fixed; top:64px; left:50%; transform:translateX(-50%); display:none; z-index:6; background:#1d1d1b; color:#fff; padding:8px 14px; border-radius:10px; font-size:13.5px; box-shadow:0 6px 20px rgba(0,0,0,.18); max-width:calc(100% - 24px); }
-  #mode kbd { background:#3a3833; border-color:#55524b; color:#fff; }
+  #mode, #toast { position:fixed; top:64px; left:50%; transform:translateX(-50%); display:none; z-index:6; background:#1d1d1b; color:#fff; padding:8px 14px; border-radius:10px; font-size:13.5px; box-shadow:0 6px 20px rgba(0,0,0,.18); max-width:calc(100% - 24px); }
+  #toast { top:108px; background:#3a3833; }
+  #mode kbd, #toast kbd { background:#3a3833; border-color:#55524b; color:#fff; }
+  #warn { position:fixed; bottom:12px; left:50%; transform:translateX(-50%); display:none; z-index:7; background:#b3261e; color:#fff; padding:8px 14px; border-radius:10px; font-size:13.5px; max-width:calc(100% - 24px); }
+  #racebar { position:fixed; right:12px; top:64px; display:none; z-index:6; background:#1d1d1b; color:#fff; padding:8px 14px; border-radius:10px; font:600 14px/1.3 "Inter Tight", "Segoe UI", system-ui, sans-serif; font-variant-numeric:tabular-nums; }
+  #racebar.done { background:#1e7a46; }
+  #target { position:fixed; right:12px; bottom:12px; width:min(560px, 46vw); max-height:46vh; display:none; z-index:5; background:#fff; border:1px solid var(--line); border-radius:12px; padding:8px; box-shadow:0 6px 24px rgba(0,0,0,.1); }
+  #target p { margin:0 0 4px; font-size:12px; color:#6f6c66; }
+  #target svg { width:100%; height:auto; max-height:calc(42vh - 40px); display:block; }
   #cheat { display:none; }
   body.cheat > *:not(#cheat) { display:none !important; }
   body.cheat { overflow:auto; background:#fbfaf7; }
+  html.cheatpage, html.cheatpage body { overflow:auto; height:auto; }
   body.cheat #cheat { display:block; max-width:1500px; margin:0 auto; padding:44px 48px; }
   #cheat header { display:flex; align-items:baseline; justify-content:space-between; border-bottom:2px solid var(--ink); padding-bottom:10px; margin-bottom:6px; }
   #cheat h1 { margin:0; font-size:30px; } #cheat h1 span { color:var(--dim); font-weight:500; }
@@ -51,62 +65,88 @@
   #cheat kbd { font-size:13.5px; padding:3px 8px; }
   .plus { color:var(--dim); margin:0 3px; font-size:12px; }
   .alt { display:inline-block; width:12px; }
-  kbd { font:12px/1 "Segoe UI", system-ui, sans-serif; background:#f3f1ec; border:1px solid var(--line); border-bottom-width:2px; border-radius:5px; padding:2px 6px; white-space:nowrap; }
+  kbd { font:12px/1 "Segoe UI", system-ui, sans-serif; background:var(--kbd); border:1px solid var(--line); border-bottom-width:2px; border-radius:5px; padding:2px 6px; white-space:nowrap; }
   body.present #bar, body.present #hint { display:none; }
   .lbl { font-family:"Inter Tight", "Segoe UI", system-ui, sans-serif; }
+  @media (max-width:700px) { #palette, .stamp, #hint { display:none; } #bar { top:8px; left:8px; right:8px; } }
+  /* Dark: the UI gets dark tokens; the board is inverted on screen only, so exports stay light. */
+  @media (prefers-color-scheme: dark) {
+    :root:not(.cheatpage) { --ink:#ecebe7; --dim:#a8a59e; --line:#3a3833; --bg:#1b1b19; --card:#262624; --hover:#33322f; --kbd:#33322f; }
+    button.on { background:#24324a; color:#8db4ff; }
+    .grp svg { stroke:#d8d6d0; }
+    .stamp, #hint { background:rgba(27,27,25,.9); }
+    #stage { filter:invert(.9) hue-rotate(180deg); }
+  }
 </style>
 </head>
 <body>
 <div id="bar">
   <div class="grp">
-    <select id="boardSel" title="Switch board"></select>
-    <button id="newBtn" title="New empty board">New</button>
-    <button id="renBtn" title="Rename this board">Rename</button>
+    <select id="boardSel" title="Switch board" aria-label="Board"></select>
+    <button id="newBtn" title="New empty board (Alt N)">New</button>
+    <button id="renBtn" title="Rename this board (Alt R)">Rename</button>
     <button id="delBtn" title="Delete this board">Delete</button>
   </div>
-  <div class="grp" id="palette"></div>
+  <div class="grp" id="palette" role="toolbar" aria-label="Block type"></div>
   <div class="grp">
-    <button id="pngBtn" title="Save as PNG">PNG</button>
-    <button id="svgBtn" title="Save as SVG">SVG</button>
-    <button id="jsonBtn" title="Save the board as a file you can open again">Save file</button>
-    <button id="openBtn" title="Open a saved board file">Open</button>
+    <button id="pngBtn" title="Save as PNG (Ctrl E)">PNG</button>
+    <button id="svgBtn" title="Save as SVG (Ctrl Shift E)">SVG</button>
+    <button id="jsonBtn" title="Save the board as a file you can open again (Ctrl S)">Save file</button>
+    <button id="openBtn" title="Open a board or backup file (Ctrl O), or drop one on the page">Open</button>
+    <button id="linkBtn" title="Copy a link that opens a copy of this board (L)">Link</button>
+    <button id="raceBtn" title="Speed round: rebuild a diagram against the clock (Alt C)">Race</button>
     <button id="helpBtn" title="Keyboard shortcuts (?)">Keys</button>
   </div>
   <span class="stamp" id="stamp"></span>
 </div>
-<svg id="stage" xmlns="http://www.w3.org/2000/svg"></svg>
-<textarea id="edit" rows="1" spellcheck="false"></textarea>
-<div id="hint"><kbd>Tab</kbd> next block · <kbd>←↑→↓</kbd> move around · <kbd>C</kbd> connect · <kbd>/</kbd> type a chain · <kbd>?</kbd> all keys</div>
-<div id="help"><div class="card"><h2>Keys</h2><div id="helpBody" class="keys"></div><p class="dim" style="margin:12px 0 0;font-size:13px">The mouse works too: double-click to add, drag to move, Shift+click to connect, <span class="ctlname">Ctrl</span>+click to select several.</p></div></div>
-<div id="mode"></div>
+<svg id="stage" xmlns="http://www.w3.org/2000/svg" role="application" aria-label="Diagram board"></svg>
+<textarea id="edit" rows="1" spellcheck="false" aria-label="Edit text"></textarea>
+<div id="hint"><kbd>Tab</kbd> next block · <kbd>←↑→↓</kbd> move around · <kbd>/</kbd> type a chain · <kbd>Ctrl F</kbd> find · <kbd>Alt N</kbd> blank board · <kbd>?</kbd> all keys</div>
+<div id="help" class="modal" role="dialog" aria-modal="true" aria-labelledby="helpTitle"><div class="card" tabindex="-1"><h2 id="helpTitle">Keys</h2><div id="helpBody" class="keys"></div><p class="dim" style="margin:12px 0 0;font-size:13px">The mouse works too: double-click to add, drag to move, Shift+drag to select an area, Shift+click to connect, <span class="ctlname">Ctrl</span>+click to select several, scroll to pan, <span class="ctlname">Ctrl</span>+scroll or pinch to zoom.</p></div></div>
+<div id="racepick" class="modal" role="dialog" aria-modal="true" aria-labelledby="raceTitle"><div class="card" tabindex="-1"><h2 id="raceTitle">Speed round</h2><p class="dim" style="margin:0">Rebuild the target as fast as you can. It counts the blocks (name, type, subtitle), the arrows (direction, dashed, two-way, label) and the frames. Where things sit doesn't count. The clock starts on your first key and stops when the board matches.</p><ol id="raceList"></ol><p class="dim" style="margin:0;font-size:13px">Press a number to start · <kbd>O</kbd> open a target file · <kbd>Esc</kbd> close</p></div></div>
+<div id="mode" aria-live="polite"></div>
+<div id="toast" aria-live="polite"></div>
+<div id="warn" role="alert"></div>
+<div id="racebar" aria-live="off"></div>
+<div id="target"><p>Target</p><div id="targetSvg"></div></div>
 <div id="cheat"><header><h1>Board <span>keyboard shortcuts</span></h1><p>Everything works without a mouse · <span id="osname"></span></p></header><div id="cheatBody" class="keys"></div></div>
 <script>
 (() => {
 // ================= block types =================
+// The first nine have number keys. Every type also has a #tag you can type in a name or a chain.
 const TYPES = [
   ["service", "Service", "#e9f0fb"], ["database", "Database", "#e6f4ec"], ["queue", "Queue", "#fbf1e1"], ["event", "Event", "#fdeaea"],
-  ["gateway", "Gateway", "#efe9fb"], ["board", "Board / app", "#eef2f6"], ["person", "Person", "#f3ece4"], ["clock", "Schedule", "#e8f3f5"],
+  ["gateway", "Gateway", "#efe9fb"], ["board", "App / UI", "#eef2f6"], ["person", "Person", "#f3ece4"], ["external", "External / third party", "#f1f0ed"],
+  ["model", "ML model", "#f3eafb"], ["dataset", "Dataset", "#e7f3ef"], ["mobile", "Mobile app", "#e9f1fb"], ["clock", "Schedule", "#e8f3f5"],
   ["secret", "Secret", "#f6efd9"], ["note", "Note", "#fff6c9"],
 ];
 const FILL = Object.fromEntries(TYPES.map((t) => [t[0], t[2]]));
+const TYPENAME = Object.fromEntries(TYPES.map((t) => [t[0], t[1]]));
 const ICON = {
   service: '<path d="M7 19 11.5 5M9.6 11.2 16 19"/><path d="M5 5h3"/>',
   database: '<ellipse cx="12" cy="6" rx="7" ry="2.6"/><path d="M5 6v12c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6V6M5 12c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6"/>',
-  queue: '<rect x="4" y="5" width="16" height="4" rx="1"/><rect x="4" y="10" width="16" height="4" rx="1"/><rect x="4" y="15" width="16" height="4" rx="1"/>',
+  queue: '<path d="M4 5h16v4H4zM4 10h16v4H4zM4 15h16v4H4z"/>',
   event: '<path d="M13 3 5 14h6l-1 7 8-11h-6z"/>',
   gateway: '<path d="M5 20V9a7 7 0 0 1 14 0v11"/><path d="M9 20v-7h6v7"/>',
-  board: '<rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M9.2 4v16M14.8 4v16"/><path d="M5.5 7.5h2M11 7.5h2M11 10.5h2M16.6 7.5h2"/>',
+  board: '<path d="M5.5 4h13a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="M9.2 4v16M14.8 4v16"/><path d="M5.5 7.5h2M11 7.5h2M11 10.5h2M16.6 7.5h2"/>',
   person: '<circle cx="12" cy="8" r="3.4"/><path d="M5 20c.8-3.8 3.6-5.6 7-5.6s6.2 1.8 7 5.6"/>',
+  external: '<path d="M7.5 18.5h9.5a4 4 0 0 0 .7-7.95 6 6 0 0 0-11.4-1.2A4.6 4.6 0 0 0 7.5 18.5z"/>',
+  model: '<circle cx="6" cy="7" r="2"/><circle cx="6" cy="17" r="2"/><circle cx="18" cy="12" r="2"/><path d="M8 7.8 16 11.2M8 16.2 16 12.8M6 9v6"/>',
+  dataset: '<path d="M5 5h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/><path d="M4 10h16M4 14.5h16M10 5v14"/>',
+  mobile: '<path d="M9 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M11 17.5h2"/>',
   clock: '<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>',
   secret: '<circle cx="8" cy="12" r="3.6"/><path d="M11.6 12H20M17 12v3M20 12v2.4"/>',
   note: '<path d="M5 4h14v11l-5 5H5z"/><path d="M14 20v-5h5M8 9h8M8 12.5h5"/>',
 };
+const TAGS = { service: "service", svc: "service", db: "database", database: "database", queue: "queue", q: "queue", event: "event", gateway: "gateway", gw: "gateway",
+  app: "board", ui: "board", web: "board", board: "board", person: "person", user: "person", ext: "external", external: "external", model: "model", ml: "model",
+  dataset: "dataset", data: "dataset", mobile: "mobile", phone: "mobile", schedule: "clock", cron: "clock", clock: "clock", secret: "secret", note: "note" };
 const FONT = '600 16px "Inter Tight", "Segoe UI", system-ui, sans-serif';
 const SUBFONT = '500 12.5px "Inter Tight", "Segoe UI", system-ui, sans-serif';
 const EDGEFONT = '500 13px "Inter Tight", "Segoe UI", system-ui, sans-serif';
-const PADX = 14, ICONW = 34, MINW = 120, SNAP = 10;
+const PADX = 14, ICONW = 34, MINW = 120, MAXT = 220, SNAP = 10, HL = "#e8590c";
 
-// ================= starter boards (one is picked at random on first open) =================
+// ================= starter boards (one of the first four is picked at random on first open) =================
 const EXAMPLES = {
   "Photo upload": {
     nodes: [
@@ -129,7 +169,7 @@ const EXAMPLES = {
       { id: "n2", type: "board", title: "Web shop", sub: "Checkout page", x: 310, y: 120 },
       { id: "n3", type: "service", title: "Orders", x: 570, y: 120 },
       { id: "n4", type: "service", title: "Payments", x: 810, y: 120 },
-      { id: "n5", type: "gateway", title: "Card provider", x: 1080, y: 120 },
+      { id: "n5", type: "external", title: "Card provider", x: 1080, y: 120 },
       { id: "n6", type: "database", title: "Orders DB", x: 570, y: 310 },
       { id: "n7", type: "event", title: "Order placed", x: 810, y: 310 },
       { id: "n8", type: "service", title: "Email", sub: "Receipts", x: 1080, y: 310 },
@@ -174,31 +214,108 @@ const EXAMPLES = {
     ],
     groups: [{ id: "g1", label: "Cloud", members: ["n2", "n3", "n4", "n5", "n6"] }],
   },
+  "ML training pipeline": {
+    nodes: [
+      { id: "n1", type: "dataset", title: "Raw clicks", sub: "Parquet", x: 60, y: 120 },
+      { id: "n2", type: "service", title: "Feature job", sub: "Spark", x: 330, y: 120 },
+      { id: "n3", type: "dataset", title: "Training set", x: 600, y: 120 },
+      { id: "n4", type: "model", title: "Ranking model", sub: "GPU training", x: 870, y: 120 },
+      { id: "n5", type: "database", title: "Model registry", x: 870, y: 310 },
+      { id: "n6", type: "service", title: "Inference service", x: 600, y: 310 },
+      { id: "n7", type: "mobile", title: "Mobile app", x: 300, y: 310 },
+    ],
+    edges: [
+      { id: "e1", a: "n1", b: "n2" }, { id: "e2", a: "n2", b: "n3" }, { id: "e3", a: "n3", b: "n4", label: "train" },
+      { id: "e4", a: "n4", b: "n5", label: "publish" }, { id: "e5", a: "n5", b: "n6", dashed: true }, { id: "e6", a: "n7", b: "n6", two: true, label: "rank" },
+    ],
+    groups: [{ id: "g1", label: "Offline", members: ["n1", "n2", "n3", "n4"] }],
+  },
 };
 
 // ================= storage =================
 const KEY = "board-studio-v1";
+let race = null, raceTimer = 0, boardSelReady = false;
+// Drop arrows and frame members that point at missing blocks, and fill in missing lists.
+function clean(b) {
+  b.nodes = (Array.isArray(b.nodes) ? b.nodes : []).filter((n) => n && typeof n === "object" && n.id);
+  b.nodes.forEach((n) => { n.title = String(n.title ?? ""); n.x = +n.x || 0; n.y = +n.y || 0; if (!FILL[n.type]) n.type = "service"; });
+  const ids = new Set(b.nodes.map((n) => n.id));
+  b.edges = (Array.isArray(b.edges) ? b.edges : []).filter((e) => e && ids.has(e.a) && ids.has(e.b));
+  b.groups = (Array.isArray(b.groups) ? b.groups : []).filter((g) => g && Array.isArray(g.members));
+  b.groups.forEach((g) => (g.members = g.members.filter((m) => ids.has(m))));
+  b.groups = b.groups.filter((g) => g.members.length);
+  return b;
+}
+function readStore() {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if (s && s.boards && Object.keys(s.boards).length) { Object.values(s.boards).forEach(clean); return s; }
+  } catch (e) {}
+  return null;
+}
 function loadAll() {
-  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.boards && Object.keys(s.boards).length) return s; } catch (e) {}
-  const names = Object.keys(EXAMPLES), pick = names[Math.floor(Math.random() * names.length)];
+  const s = readStore(); if (s) return s;
+  const names = Object.keys(EXAMPLES).slice(0, 4), pick = names[Math.floor(Math.random() * names.length)];
   return { current: pick, boards: { [pick]: JSON.parse(JSON.stringify(EXAMPLES[pick])) } };
 }
 let store = loadAll();
-let B = store.boards[store.current] || Object.values(store.boards)[0];
-function save() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} }
-
-// ================= undo =================
-let undo = [], redo = [];
-function snap() { undo.push(JSON.stringify(B)); if (undo.length > 200) undo.shift(); redo = []; }
-function restore(json) { const b = JSON.parse(json); store.boards[store.current] = B = b; sel = { nodes: new Set(), edge: null, group: null }; arrowMode = false; render(); save(); status(); }
-
-// ================= geometry =================
-const ctx = document.createElement("canvas").getContext("2d");
-const tw = (s, f) => { ctx.font = f; return ctx.measureText(s || "").width; };
-function size(n) {
-  const w = Math.max(MINW, tw(n.title || " ", FONT) + 2 * PADX + ICONW, n.sub ? tw(n.sub, SUBFONT) + 2 * PADX + ICONW : 0);
-  return [Math.ceil(w), n.sub ? 62 : 50];
+if (!store.boards[store.current]) store.current = Object.keys(store.boards)[0];
+let B = store.boards[store.current];
+// Each save writes this tab's current board into what is stored right now, so a second tab
+// can't overwrite boards it isn't on. Boards deleted or renamed here are dropped.
+let gone = new Set();
+function save() {
+  try {
+    const latest = readStore(), lb = latest ? latest.boards : null, boards = {};
+    Object.keys(store.boards).forEach((k) => { if (k === store.current) boards[k] = B; else if (!lb) boards[k] = store.boards[k]; else if (lb[k]) boards[k] = lb[k]; });
+    if (lb) Object.keys(lb).forEach((k) => { if (!(k in boards) && !gone.has(k)) boards[k] = lb[k]; });
+    localStorage.setItem(KEY, JSON.stringify({ current: store.current, boards }));
+    store.boards = boards; gone.clear();
+    warn("");
+  } catch (e) { warn("Couldn't save in this browser (storage full or blocked). Use Save file (Ctrl S) to keep your work."); }
+  if (boardSelReady) fillBoards();
+  raceCheck();
 }
+function warn(t) { const w = document.getElementById("warn"); w.textContent = t; w.style.display = t ? "block" : "none"; }
+
+// ================= undo: one history per board =================
+const hist = {};
+let undo, redo;
+function useHist(name) { hist[name] = hist[name] || { undo: [], redo: [] }; undo = hist[name].undo; redo = hist[name].redo; }
+useHist(store.current);
+function snap() { undo.push(JSON.stringify(B)); if (undo.length > 200) undo.shift(); redo.length = 0; }
+function restore(json) {
+  const keep = sel;
+  store.boards[store.current] = B = JSON.parse(json);
+  sel = { nodes: new Set([...keep.nodes].filter((id) => byId(id))), edge: keep.edge && B.edges.some((e) => e.id === keep.edge) ? keep.edge : null, group: keep.group && B.groups.some((g) => g.id === keep.group) ? keep.group : null };
+  if (!sel.edge) arrowMode = false;
+  render(); save(); status();
+}
+
+// ================= geometry (title layout is cached until the text changes) =================
+const ctx = document.createElement("canvas").getContext("2d");
+const TW = new Map();
+const tw = (s, f) => { const k = f + "\u0001" + s; let v = TW.get(k); if (v === undefined) { ctx.font = f; v = ctx.measureText(s || "").width; if (TW.size > 20000) TW.clear(); TW.set(k, v); } return v; };
+function ellipsize(s, font, max) { if (tw(s, font) <= max) return s; while (s.length > 1 && tw(s + "…", font) > max) s = s.slice(0, -1); return s.trimEnd() + "…"; }
+function wrap(text, font, max, maxLines) {
+  const words = String(text || "").split(/\s+/).filter(Boolean), out = [];
+  let cur = "";
+  words.forEach((w) => { const t = cur ? cur + " " + w : w; if (!cur || tw(t, font) <= max) cur = t; else { out.push(cur); cur = w; } });
+  if (cur) out.push(cur);
+  if (!out.length) return [""];
+  if (out.length > maxLines) { const keep = out.slice(0, maxLines); keep[maxLines - 1] = ellipsize(out.slice(maxLines - 1).join(" "), font, max); return keep; }
+  return out.map((l) => ellipsize(l, font, max * 1.4));
+}
+const LC = new Map();
+function layoutOf(n) {
+  const key = (n.title || "") + "\u0001" + (n.sub || "");
+  let L = LC.get(key); if (L) return L;
+  const tl = wrap(n.title, FONT, MAXT, 3), sl = n.sub ? wrap(n.sub, SUBFONT, MAXT, 2) : [];
+  const widest = Math.max(0, ...tl.map((l) => tw(l, FONT)), ...sl.map((l) => tw(l, SUBFONT)));
+  L = { w: Math.ceil(Math.max(MINW, widest + 2 * PADX + ICONW)), h: sl.length ? 26 + tl.length * 20 + sl.length * 16 : 30 + tl.length * 20, tl, sl };
+  if (LC.size > 5000) LC.clear(); LC.set(key, L); return L;
+}
+function size(n) { const L = layoutOf(n); return [L.w, L.h]; }
 function rectOf(n) { const [w, h] = size(n); return { x: n.x - w / 2, y: n.y - h / 2, w, h }; }
 function clip(a, b, hw, hh) {
   const dx = b[0] - a[0], dy = b[1] - a[1];
@@ -212,22 +329,40 @@ function edgeGeom(e) {
   const p1 = clip([A.x, A.y], [Bn.x, Bn.y], aw / 2 + 7, ah / 2 + 7), p2 = clip([Bn.x, Bn.y], [A.x, A.y], bw / 2 + 7, bh / 2 + 7);
   return { p1, p2 };
 }
-function groupRect(g) {
-  const rs = g.members.map(byId).filter(Boolean).map(rectOf);
+function boxOf(ids) {
+  const rs = ids.map(byId).filter(Boolean).map(rectOf);
   if (!rs.length) return null;
-  const x0 = Math.min(...rs.map((r) => r.x)) - 24, y0 = Math.min(...rs.map((r) => r.y)) - 38;
-  const x1 = Math.max(...rs.map((r) => r.x + r.w)) + 24, y1 = Math.max(...rs.map((r) => r.y + r.h)) + 24;
-  return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+  const x0 = Math.min(...rs.map((r) => r.x)), y0 = Math.min(...rs.map((r) => r.y));
+  return { x: x0, y: y0, w: Math.max(...rs.map((r) => r.x + r.w)) - x0, h: Math.max(...rs.map((r) => r.y + r.h)) - y0 };
 }
-const byId = (id) => B.nodes.find((n) => n.id === id);
+function groupRect(g) { const r = boxOf(g.members); return r && { x: r.x - 24, y: r.y - 38, w: r.w + 48, h: r.h + 62 }; }
+let idxArr = null, idxLen = -1, idx = new Map();
+const byId = (id) => { if (B.nodes !== idxArr || B.nodes.length !== idxLen) { idx = new Map(B.nodes.map((n) => [n.id, n])); idxArr = B.nodes; idxLen = B.nodes.length; } return idx.get(id); };
 const uid = (p) => p + Math.random().toString(36).slice(2, 8);
 const snapv = (v) => Math.round(v / SNAP) * SNAP;
+const norm = (s) => String(s || "").toLowerCase().replace(/\s+/g, " ").trim();
+const inside = (n, r) => !!r && n.x > r.x && n.x < r.x + r.w && n.y > r.y && n.y < r.y + r.h;
+function isFree(x, y, w, h, self) { return !B.nodes.some((q) => { if (q === self) return false; const [qw, qh] = size(q); return Math.abs(q.x - x) < (qw + w) / 2 + 30 && Math.abs(q.y - y) < (qh + h) / 2 + 25; }); }
+// A free spot next to block a (right, left or below), stepping aside until nothing is in the way.
+function freeSpot(a, n, dir) {
+  const [aw, ah] = size(a), [w, h] = size(n);
+  const bx = dir === "down" ? a.x : dir === "left" ? a.x - aw / 2 - 110 - w / 2 : a.x + aw / 2 + 110 + w / 2;
+  const by = dir === "down" ? a.y + ah / 2 + 70 + h / 2 : a.y;
+  for (let ring = 0; ring < 14; ring++) for (const o of [0, 1, -1, 2, -2]) {
+    const x = dir === "down" ? bx + o * (w + 60) : bx + (dir === "left" ? -1 : 1) * ring * 150;
+    const y = dir === "down" ? by + ring * 90 : by + o * 110;
+    if (isFree(x, y, w, h, n)) return [snapv(x), snapv(y)];
+  }
+  return [snapv(bx), snapv(by)];
+}
 
 // ================= view =================
 const svg = document.getElementById("stage");
 let view = { x: 0, y: 0, k: 1 };
 function toWorld(cx, cy) { return [(cx - view.x) / view.k, (cy - view.y) / view.k]; }
 function toScreen(x, y) { return [x * view.k + view.x, y * view.k + view.y]; }
+const presenting = () => document.body.classList.contains("present");
+function topSafe() { return presenting() ? 20 : Math.max(80, document.getElementById("bar").getBoundingClientRect().bottom + 28); }
 function contentBox() {
   const rs = [...B.nodes.map(rectOf), ...B.groups.map(groupRect).filter(Boolean)];
   if (!rs.length) return null;
@@ -235,37 +370,55 @@ function contentBox() {
   return { x: x0, y: y0, w: Math.max(...rs.map((r) => r.x + r.w)) - x0, h: Math.max(...rs.map((r) => r.y + r.h)) - y0 };
 }
 function fit() {
-  const c = contentBox(), W = innerWidth, H = innerHeight, top = document.body.classList.contains("present") ? 30 : 80;
+  const c = contentBox(), W = innerWidth, H = innerHeight, top = presenting() ? 30 : topSafe();
   if (!c) { view = { x: W / 2, y: H / 2, k: 1 }; render(); return; }
   const k = Math.min((W - 80) / c.w, (H - top - 60) / c.h, 1.6);
   view = { k, x: (W - c.w * k) / 2 - c.x * k, y: top + (H - top - 40 - c.h * k) / 2 - c.y * k };
   render();
 }
+function showBoard() { if (B.view && isFinite(B.view.k) && B.view.k > 0) { view = { x: B.view.x, y: B.view.y, k: B.view.k }; render(); } else fit(); }
+// The view is remembered per board, a moment after it stops moving.
+let viewTimer = 0;
+function viewChanged() {
+  const v = B.view, r = { x: Math.round(view.x), y: Math.round(view.y), k: +view.k.toFixed(4) };
+  if (v && v.x === r.x && v.y === r.y && v.k === r.k) return;
+  clearTimeout(viewTimer);
+  const b = B;
+  viewTimer = setTimeout(() => { if (b !== B) return; B.view = { x: Math.round(view.x), y: Math.round(view.y), k: +view.k.toFixed(4) }; save(); }, 700);
+}
 
 // ================= selection =================
 let sel = { nodes: new Set(), edge: null, group: null };
+const none = () => ({ nodes: new Set(), edge: null, group: null });
 function selectNode(id, add) {
-  if (!add) sel = { nodes: new Set(), edge: null, group: null };
+  if (!add) sel = none();
   sel.edge = sel.group = null;
   if (add && sel.nodes.has(id)) sel.nodes.delete(id); else sel.nodes.add(id);
 }
 const one = () => (sel.nodes.size === 1 ? byId([...sel.nodes][0]) : null);
+// The blocks an action works on: the selection, or the members of the selected frame.
+function selIds() {
+  if (sel.nodes.size) return [...sel.nodes];
+  const g = sel.group && B.groups.find((q) => q.id === sel.group);
+  return g ? [...g.members] : [];
+}
 
 // ================= render =================
-const esc = (s) => String(s || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 function drawSVG(forExport) {
   let s = `<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8a877f"/></marker>` +
     `<marker id="ahs" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#2f6fde"/></marker>` +
     `<pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#dcd8cf"/></pattern></defs>`;
   if (!forExport) s += `<rect x="-100000" y="-100000" width="200000" height="200000" fill="url(#dots)"/>`;
-  // groups
+  // frames: only the label grabs a frame, so empty space inside a frame still pans
   B.groups.forEach((g) => {
     const r = groupRect(g); if (!r) return;
-    const on = sel.group === g.id && !forExport;
-    s += `<g data-group="${g.id}"><rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="16" fill="#f4f2ec" fill-opacity=".85" stroke="${on ? "#2f6fde" : "#cfcbc2"}" stroke-width="${on ? 2 : 1.3}" stroke-dasharray="${on ? "" : "5 5"}"/>` +
-      `<text class="lbl" data-group="${g.id}" x="${r.x + 14}" y="${r.y + 22}" font-size="13.5" font-weight="600" fill="#6f6c66">${esc(g.label)}</text></g>`;
+    const on = sel.group === g.id && !forExport, lw = tw(g.label || "", '600 13.5px "Inter Tight", "Segoe UI", system-ui, sans-serif');
+    s += `<g><rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="16" fill="#f4f2ec" fill-opacity=".85" stroke="${on ? "#2f6fde" : "#cfcbc2"}" stroke-width="${on ? 2 : 1.3}" stroke-dasharray="${on ? "" : "5 5"}"/>` +
+      `<g data-group="${g.id}" style="cursor:move">` + (forExport ? "" : `<rect x="${r.x + 6}" y="${r.y + 4}" width="${lw + 18}" height="26" rx="8" fill="transparent"/>`) +
+      `<text class="lbl" x="${r.x + 14}" y="${r.y + 22}" font-size="13.5" font-weight="600" fill="#6f6c66">${esc(g.label)}</text></g></g>`;
   });
-  // edges (a fat invisible line makes them easy to click)
+  // arrows (a fat invisible line makes them easy to click)
   B.edges.forEach((e) => {
     const gm = edgeGeom(e); if (!gm) return;
     const on = sel.edge === e.id && !forExport, col = on ? "#2f6fde" : "#8a877f", m = on ? "ahs" : "ah";
@@ -278,32 +431,77 @@ function drawSVG(forExport) {
     }
     s += `</g>`;
   });
-  // nodes
+  // blocks
   B.nodes.forEach((n) => {
-    const { x, y, w, h } = rectOf(n), on = sel.nodes.has(n.id) && !forExport;
+    const L = layoutOf(n), { x, y, w, h } = rectOf(n), on = sel.nodes.has(n.id) && !forExport, ext = n.type === "external";
     if (!forExport && n.id === connectFrom) s += `<rect x="${x - 6}" y="${y - 6}" width="${w + 12}" height="${h + 12}" rx="15" fill="none" stroke="#2f6fde" stroke-width="2" stroke-dasharray="5 4"/>`;
-    s += `<g data-node="${n.id}" class="node">` +
-      `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="11" fill="${FILL[n.type] || FILL.service}" stroke="${on ? "#2f6fde" : "rgba(0,0,0,.06)"}" stroke-width="${on ? 2.2 : 1}"/>` +
+    if (n.hl) s += `<rect x="${x - 4}" y="${y - 4}" width="${w + 8}" height="${h + 8}" rx="14" fill="none" stroke="${HL}" stroke-width="2.5"/>`;
+    s += `<g data-node="${n.id}" class="node" role="img" aria-label="${esc(TYPENAME[n.type] || "Block")}: ${esc(n.title)}${n.sub ? ", " + esc(n.sub) : ""}">` +
+      `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="11" fill="${FILL[n.type] || FILL.service}" stroke="${on ? "#2f6fde" : ext ? "#a9a59c" : "rgba(0,0,0,.06)"}" stroke-width="${on ? 2.2 : ext ? 1.3 : 1}"${ext && !on ? ' stroke-dasharray="5 4"' : ""}/>` +
       `<g transform="translate(${x + PADX},${n.y - 12})" fill="none" stroke="#3a3833" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICON[n.type] || ICON.service}</g>`;
-    const tx = x + PADX + ICONW;
-    if (n.sub) {
-      s += `<text class="lbl" x="${tx}" y="${n.y - 3}" font-size="16" font-weight="600" fill="#1d1d1b">${esc(n.title)}</text>` +
-        `<text class="lbl" x="${tx}" y="${n.y + 16}" font-size="12.5" font-weight="500" fill="#6f6c66">${esc(n.sub)}</text>`;
-    } else {
-      s += `<text class="lbl" x="${tx}" y="${n.y + 5.5}" font-size="16" font-weight="600" fill="#1d1d1b">${esc(n.title)}</text>`;
-    }
+    const tx = x + PADX + ICONW, top = n.y - (L.tl.length * 20 + L.sl.length * 16) / 2;
+    L.tl.forEach((t, i) => (s += `<text class="lbl" x="${tx}" y="${top + 15 + i * 20}" font-size="16" font-weight="600" fill="#1d1d1b">${esc(t)}</text>`));
+    L.sl.forEach((t, i) => (s += `<text class="lbl" x="${tx}" y="${top + L.tl.length * 20 + 13 + i * 16}" font-size="12.5" font-weight="500" fill="#6f6c66">${esc(t)}</text>`));
     s += `</g>`;
   });
   return s;
 }
 function render() {
-  svg.innerHTML = `<g id="world" transform="translate(${view.x},${view.y}) scale(${view.k})">${drawSVG(false)}</g>`;
+  let extra = "";
+  if (drag && drag.kind === "box" && drag.x1 !== undefined) {
+    const x = Math.min(drag.x0, drag.x1), y = Math.min(drag.y0, drag.y1);
+    extra = `<rect x="${x}" y="${y}" width="${Math.abs(drag.x1 - drag.x0)}" height="${Math.abs(drag.y1 - drag.y0)}" fill="rgba(47,111,222,.08)" stroke="#2f6fde" stroke-dasharray="4 4" stroke-width="${1 / view.k}"/>`;
+  }
+  svg.innerHTML = `<g id="world" transform="translate(${view.x},${view.y}) scale(${view.k})">${drawSVG(false)}${extra}</g>`;
   paletteState();
+  viewChanged();
+}
+let raf = 0;
+function renderSoon() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; render(); }); }
+
+// ================= the name picks the block type =================
+// Words are read from the end, so "user service" is a service and "admin dashboard" an app.
+const GUESS = [
+  ["secret", /^(secrets?|passwords?|tokens?|credentials?|vault|kms|keys?|certs?|certificates?)$/],
+  ["clock", /^(cron|crons|schedulers?|schedules?|scheduled|nightly|daily|hourly|weekly|timers?|eventbridge|night|midnight)$/],
+  ["queue", /^(queues?|sqs|kafka|bus|topics?|streams?|kinesis|pubsub|rabbitmq|nats|mq)$/],
+  ["dataset", /^(datasets?|csv|parquet|features?|corpus|samples?|trainingdata|trainingset)$/],
+  ["database", /^(db|dbs|databases?|dynamo|dynamodb|postgres|postgresql|mysql|sql|tables?|s3|buckets?|storage|store|lake|datalake|lakehouse|redis|mongo|mongodb|cache|warehouse|snowflake|bigquery|sharepoint|elasticsearch|opensearch|index|registry|history)$/],
+  ["event", /^(webhooks?|events?|hooks?|triggers?|sns|placed|created|updated)$/],
+  ["gateway", /^(gateways?|api|apis|lb|alb|elb|nginx|ingress|cdn|proxy|router|firewall|balancer|loadbalancer|cloudfront)$/],
+  ["mobile", /^(mobile|ios|android|phone|iphone|mobileapp|iosapp|androidapp)$/],
+  ["model", /^(models?|ml|llm|llms|gpt|classifier|embeddings?|inference|training|gpu|predictor|ranker|recommender|transformer|xgboost|catboost|bert)$/],
+  ["external", /^(stripe|okta|twilio|sentry|sendgrid|paypal|auth0|slack|github|openai|anthropic|salesforce|external|thirdparty|vendor|partner|saas|mailchimp|klarna|bankid|adyen|shopify|provider)$/],
+  ["person", /^(users?|managers?|customers?|admins?|vp|svp|team|engineers?|shoppers?|clients?|recruiters?|people|person|buyers?|sellers?|drivers?|riders?|students?|doctors?|patients?|operators?|analysts?|alice|bob)$/],
+  ["board", /^(boards?|backlog|kanban|app|apps|ui|page|pages|dashboards?|frontend|website|web|portal|forms?|screens?|browser|spa)$/],
+  ["note", /^(notes?|todos?|ideas?|tips?|assumptions?|questions?)$/],
+  ["service", /^(lambda|services?|workers?|functions?|jobs?|servers?|microservices?|backend|flows?|pipelines?|etl|cluster|pods?|containers?|builder|resizer)$/],
+];
+function guessType(text) {
+  const w = norm(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  for (let i = w.length - 1; i >= 0; i--) {
+    const cands = i > 0 ? [w[i - 1] + w[i], w[i]] : [w[i]];
+    for (const c of cands) { const hit = GUESS.find(([, re]) => re.test(c)); if (hit) return hit[0]; }
+  }
+  return null;
+}
+// A guessed type follows the name; a type you picked (number key or #tag) stays until you rename.
+function autoType(n) {
+  if (n.manualType) return;
+  const g = guessType(n.title);
+  if (g) { n.type = g; n.guessed = true; } else if (n.guessed) { n.type = "service"; delete n.guessed; }
+}
+// "Stripe #ext // payments" → title, subtitle and a type tag.
+function parseName(raw) {
+  let type = null;
+  const t = String(raw || "").replace(/(^|\s)#([\p{L}\p{N}]+)(?=\s|$)/gu, (m, sp, w) => { const ty = TAGS[w.toLowerCase()]; if (ty) { type = ty; return " "; } return m; });
+  const [title, ...sub] = t.split(/\s*\/\/\s*/);
+  return { title: title.replace(/\s+/g, " ").trim(), sub: sub.join(" ").replace(/\s+/g, " ").trim(), type };
 }
 
 // ================= editing =================
 const ed = document.getElementById("edit");
-let editing = null; // {kind, id}
+let editing = null; // {kind, id, before, isNew, text}
 function startEdit(kind, id, isNew) {
   let text = "", sx, sy, w, h;
   if (kind === "node") {
@@ -312,68 +510,122 @@ function startEdit(kind, id, isNew) {
   } else if (kind === "edge") {
     const e = B.edges.find((q) => q.id === id), g = edgeGeom(e); text = e.label || "";
     [sx, sy] = toScreen((g.p1[0] + g.p2[0]) / 2, (g.p1[1] + g.p2[1]) / 2); sx -= 90; sy -= 20; w = 180; h = 40;
-  } else if (kind === "cmd") {
-    w = Math.min(640, innerWidth - 40); h = 74; sx = (innerWidth - w) / 2; sy = 70;
+  } else if (kind === "cmd" || kind === "find") {
+    w = Math.min(640, innerWidth - 40); h = kind === "cmd" ? 74 : 42; sx = (innerWidth - w) / 2; sy = topSafe() - 10;
   } else {
     const g = B.groups.find((q) => q.id === id), r = groupRect(g); text = g.label || "";
     [sx, sy] = toScreen(r.x, r.y); w = 220; h = 40;
   }
-  ed.placeholder = kind === "cmd" ? "User -> API ->|charge| Payments --> Email   (one chain per line · --> dashed · <-> two-way)" : "";
-  editing = { kind, id, before: JSON.stringify(B), isNew: !!isNew };
-  Object.assign(ed.style, { display: "block", left: sx + "px", top: sy + "px", width: w + "px", height: h + "px" });
+  ed.placeholder = kind === "cmd" ? "User -> API -> Orders DB : label     (Enter runs · Shift+Enter new line · --> dashed · <-> two-way · #ext type)"
+    : kind === "find" ? "Find a block by name (#db selects every database)" : "";
+  ed.setAttribute("aria-label", { node: "Block name", edge: "Arrow label", group: "Frame name", cmd: "Chain", find: "Find" }[kind]);
+  editing = { kind, id, before: JSON.stringify(B), isNew: !!isNew, text, prevSel: sel, matches: [], mi: 0 };
+  Object.assign(ed.style, { display: "block", left: Math.max(8, sx) + "px", top: Math.max(8, sy) + "px", width: w + "px", height: h + "px" });
   ed.value = text; ed.focus(); ed.select();
+  status();
 }
 function commitEdit(cancel) {
   if (!editing) return;
-  const { kind, id, before, isNew } = editing; editing = null; ed.blur(); ed.style.display = "none";
-  // Esc on a block that was just added takes it back out, rather than leaving it nameless.
+  const E = editing, { kind, id, before, isNew } = E;
+  const v = ed.value.replace(/\r/g, "");
+  editing = null; ed.blur(); ed.style.display = "none";
+  // Esc on a block you just added takes it back out, unless you already typed a name.
+  if (cancel && isNew && kind === "node" && v.trim()) cancel = false;
   if (cancel && isNew && kind === "node") {
     const prev = B.edges.find((e) => e.b === id)?.a;
     if (undo.length) restore(undo.pop());
     if (prev && byId(prev)) { sel = { nodes: new Set([prev]), edge: null, group: null }; cursor = prev; render(); }
-    return;
+    status(); return;
   }
-  if (!cancel) {
-    const v = ed.value.replace(/\r/g, "");
-    undo.push(before); redo = [];
-    if (kind === "cmd") { undo.pop(); snap(); runChain(v); return; }
-    if (kind === "node") { const n = byId(id), [t, ...rest] = v.split("\n"); n.title = t.trim() || "Untitled"; const sub = rest.join(" ").trim(); if (sub) n.sub = sub; else delete n.sub; autoType(n); }
-    else if (kind === "edge") { const e = B.edges.find((q) => q.id === id); const t = v.trim(); if (t) e.label = t; else delete e.label; }
-    else { const g = B.groups.find((q) => q.id === id); g.label = v.trim() || "Group"; }
-    save();
-  }
-  render();
+  if (kind === "find") { if (cancel) sel = E.prevSel; render(); status(); return; }
+  if (cancel) { render(); status(); return; }
+  if (kind === "cmd") { if (v.trim()) { snap(); runChain(v); } status(); return; }
+  if (!isNew && v === E.text) { render(); status(); return; } // nothing changed: no undo step
+  if (kind === "node") {
+    const n = byId(id); if (!n) { render(); return; }
+    const [first, ...rest] = v.split("\n"), p = parseName(first), old = n.title;
+    n.title = p.title || "Untitled";
+    const sub = (p.sub || rest.join(" ")).trim(); if (sub) n.sub = sub; else delete n.sub;
+    if (p.type) { n.type = p.type; n.manualType = true; delete n.guessed; }
+    else { if (norm(old) !== norm(n.title)) delete n.manualType; autoType(n); }
+  } else if (kind === "edge") { const e = B.edges.find((q) => q.id === id); const t = v.trim(); if (e) { if (t) e.label = t; else delete e.label; } }
+  else { const g = B.groups.find((q) => q.id === id); if (g) g.label = v.trim() || "Group"; }
+  if (!isNew) { undo.push(before); redo.length = 0; } // a new block's add already made the undo step
+  save(); render(); status();
 }
 ed.addEventListener("keydown", (ev) => {
   ev.stopPropagation(); // keys typed into a label never reach the board shortcuts
+  if (ev.isComposing || ev.keyCode === 229) return; // Enter that confirms an IME word
+  if (editing && editing.kind === "find" && (ev.key === "ArrowDown" || ev.key === "ArrowUp")) { ev.preventDefault(); stepFind(ev.key === "ArrowDown" ? 1 : -1); return; }
   if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); commitEdit(false); }
   else if (ev.key === "Escape") { ev.preventDefault(); commitEdit(true); }
-  else if (ev.key === "Tab") { ev.preventDefault(); const id = editing && editing.kind === "node" ? editing.id : null; commitEdit(false); if (id) { sel = { nodes: new Set([id]), edge: null, group: null }; addNext(ev.shiftKey ? "down" : "right"); } }
+  else if (ev.key === "Tab") { ev.preventDefault(); const id = editing && editing.kind === "node" ? editing.id : null; commitEdit(false); if (id && byId(id)) { sel = { nodes: new Set([id]), edge: null, group: null }; addNext(ev.shiftKey ? "down" : "right"); } }
 });
+ed.addEventListener("input", () => { if (editing && editing.kind === "find") runFind(); });
 ed.addEventListener("blur", () => commitEdit(false));
+
+// ================= find (Ctrl F) =================
+function findScore(t, q) {
+  t = norm(t); if (!t) return -1;
+  if (t.startsWith(q)) return 0;
+  if (t.split(/[^\p{L}\p{N}]+/u).some((w) => w.startsWith(q))) return 1;
+  if (t.includes(q)) return 2;
+  let j = 0, gaps = 0, last = -1;
+  for (let i = 0; i < t.length && j < q.length; i++) if (t[i] === q[j]) { if (last >= 0 && i - last > 1) gaps++; last = i; j++; }
+  return j === q.length ? 3 + gaps : -1;
+}
+function runFind() {
+  const raw = ed.value.trim();
+  const tag = /^#(\S+)$/.exec(raw), ty = tag && TAGS[tag[1].toLowerCase()];
+  if (ty) {
+    const ids = B.nodes.filter((n) => n.type === ty).map((n) => n.id);
+    editing.matches = ids.map(byId); editing.mi = 0;
+    sel = ids.length ? { nodes: new Set(ids), edge: null, group: null } : editing.prevSel; if (ids.length) cursor = ids[0];
+    render(); if (ids.length) keepVisible(byId(ids[0])); status(); return;
+  }
+  const q = norm(raw);
+  editing.matches = !q ? [] : B.nodes.map((n) => { const a = findScore(n.title, q), b = findScore(n.sub, q); return [a < 0 ? (b < 0 ? -1 : b + 0.5) : b < 0 ? a : Math.min(a, b + 0.5), n]; })
+    .filter(([s]) => s >= 0).sort((a, b) => a[0] - b[0] || a[1].title.length - b[1].title.length).map((x) => x[1]);
+  editing.mi = 0; showFind();
+}
+function stepFind(d) { const m = editing.matches; if (!m.length) return; editing.mi = (editing.mi + d + m.length) % m.length; showFind(); }
+function showFind() {
+  const n = editing.matches[editing.mi];
+  sel = n ? { nodes: new Set([n.id]), edge: null, group: null } : editing.prevSel;
+  if (n) cursor = n.id;
+  render(); if (n) keepVisible(n); status();
+}
 
 // ================= actions =================
 let lastType = "service";
+function joinFrames(n) { B.groups.forEach((g) => { if (!g.members.includes(n.id) && inside(n, groupRect(g))) g.members.push(n.id); }); }
 function addNode(x, y, type, edit = true) {
   snap();
   const n = { id: uid("n"), type: type || lastType, title: "", x: snapv(x), y: snapv(y) };
   B.nodes.push(n); sel = { nodes: new Set([n.id]), edge: null, group: null }; cursor = n.id;
-  // a new block dropped inside a frame joins it
-  B.groups.forEach((g) => { const r = groupRect(g); if (r && x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h) g.members.push(n.id); });
+  joinFrames(n); // a new block dropped inside a frame joins it
   render(); save();
   if (edit) startEdit("node", n.id, true);
   return n;
 }
 function addNext(dir, connectIt = true) {
   const a = one(); if (!a) return;
-  const [w, h] = size(a);
-  let x = dir === "down" ? a.x : a.x + w / 2 + 70 + 70, y = dir === "down" ? a.y + h / 2 + 70 + 25 : a.y;
-  // step on until the spot is free
-  for (let k = 0; k < 20 && B.nodes.some((n) => { const r = rectOf(n); return x > r.x - 80 && x < r.x + r.w + 80 && y > r.y - 40 && y < r.y + r.h + 40; }); k++) { if (dir === "down") y += 80; else x += 120; }
-  const n = addNode(x, y, a.type, false);
+  const n = { id: uid("n"), type: lastType, title: "", x: 0, y: 0 };
+  [n.x, n.y] = freeSpot(a, n, dir);
+  snap();
+  B.nodes.push(n); sel = { nodes: new Set([n.id]), edge: null, group: null }; cursor = n.id;
   if (connectIt) B.edges.push({ id: uid("e"), a: a.id, b: n.id });
   B.groups.forEach((g) => { if (g.members.includes(a.id) && !g.members.includes(n.id)) g.members.push(n.id); });
   render(); save(); keepVisible(n); startEdit("node", n.id, true);
+}
+function addLoose() { // N with nothing selected: middle of the screen, but not on top of a block
+  const [cx, cy] = toWorld(innerWidth / 2, innerHeight / 2), probe = { id: "", title: "", x: cx, y: cy }, [pw, ph] = size(probe);
+  if (isFree(cx, cy, pw, ph, probe)) return addNode(cx, cy);
+  for (let r = 1; r < 12; r++) for (const [dx, dy] of [[0, 1], [1, 0], [0, -1], [-1, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+    const x = cx + dx * r * 120, y = cy + dy * r * 90;
+    if (isFree(x, y, pw, ph, probe)) return addNode(x, y);
+  }
+  addNode(cx, cy);
 }
 // Keep a block on screen by scrolling only as far as needed (plus a little room to see what's
 // next), clear of the toolbar and the hint bar, gliding there instead of jumping.
@@ -382,8 +634,7 @@ function keepVisible(n) { if (n) keepRect(rectOf(n)); }
 function keepRect(r) {
   const g = goal || view;
   const x0 = r.x * view.k + g.x, y0 = r.y * view.k + g.y, x1 = x0 + r.w * view.k, y1 = y0 + r.h * view.k;
-  const present = document.body.classList.contains("present");
-  const top = present ? 20 : 80, bottom = innerHeight - (present ? 20 : 56), left = 24, right = innerWidth - 24, room = 40;
+  const top = presenting() ? 20 : topSafe(), bottom = innerHeight - (presenting() ? 20 : 56), left = 24, right = innerWidth - 24, room = 40;
   let dx = 0, dy = 0;
   if (x0 < left) dx = left - x0 + room; else if (x1 > right) dx = right - x1 - room;
   if (y0 < top) dy = top - y0 + room; else if (y1 > bottom) dy = bottom - y1 - room;
@@ -401,8 +652,9 @@ function glideTo(x, y) {
   };
   gliding = requestAnimationFrame(step);
 }
+function centreOn(r) { const cx = r.x + r.w / 2, cy = r.y + r.h / 2; glideTo(innerWidth / 2 - cx * view.k, (topSafe() + innerHeight - 40) / 2 - cy * view.k); }
 function connect(a, b) {
-  if (a === b || B.edges.some((e) => (e.a === a && e.b === b) || (e.a === b && e.b === a))) return;
+  if (a === b || !byId(a) || !byId(b) || B.edges.some((e) => (e.a === a && e.b === b) || (e.a === b && e.b === a))) return;
   snap(); B.edges.push({ id: uid("e"), a, b }); render(); save();
 }
 function removeSelection() {
@@ -416,17 +668,57 @@ function removeSelection() {
     B.groups.forEach((g) => (g.members = g.members.filter((m) => !sel.nodes.has(m))));
     B.groups = B.groups.filter((g) => g.members.length);
   }
-  sel = { nodes: new Set(), edge: null, group: null }; render(); save();
+  if (connectFrom && !byId(connectFrom)) connectFrom = null;
+  if (cursor && !byId(cursor)) cursor = null;
+  sel = none(); arrowMode = false; render(); save(); status();
 }
 function makeGroup() {
-  if (!sel.nodes.size) return;
+  if (!sel.nodes.size) return toast("Select blocks first (Shift+arrows), then G");
   snap(); const g = { id: uid("g"), label: "Group", members: [...sel.nodes] };
-  B.groups.push(g); sel = { nodes: new Set(), edge: null, group: g.id }; render(); save(); startEdit("group", g.id);
+  B.groups.push(g); sel = { nodes: new Set(), edge: null, group: g.id }; render(); save(); startEdit("group", g.id, true);
 }
 function setType(type) {
-  lastType = type;
-  if (!sel.nodes.size) { paletteState(); return; }
-  snap(); sel.nodes.forEach((id) => { const n = byId(id); n.type = type; n.manualType = true; }); render(); save();
+  if (!sel.nodes.size) { lastType = type; paletteState(); toast(`New blocks: ${TYPENAME[type]}`); return; }
+  snap(); sel.nodes.forEach((id) => { const n = byId(id); n.type = type; n.manualType = true; delete n.guessed; }); render(); save();
+}
+function toggleHighlight() {
+  const ids = selIds(); if (!ids.length) return toast("Select a block, then H to highlight it");
+  snap(); const on = !ids.every((id) => byId(id).hl);
+  ids.forEach((id) => { const n = byId(id); if (on) n.hl = true; else delete n.hl; }); render(); save();
+}
+// T: line the selection up in a row (or column) with even gaps. Shift+T: the other way.
+function tidy(flip) {
+  const ns = selIds().map(byId).filter(Boolean);
+  if (ns.length < 2) return toast("Select two or more blocks (Shift+arrows), then T");
+  const xs = ns.map((n) => n.x), ys = ns.map((n) => n.y), avg = (a) => a.reduce((p, q) => p + q, 0) / a.length;
+  let row = Math.max(...xs) - Math.min(...xs) >= Math.max(...ys) - Math.min(...ys); if (flip) row = !row;
+  snap();
+  if (row) { ns.sort((a, b) => a.x - b.x); const y = snapv(avg(ys)); let x = rectOf(ns[0]).x; ns.forEach((n) => { const [w] = size(n); n.x = snapv(x + w / 2); n.y = y; x += w + 90; }); }
+  else { ns.sort((a, b) => a.y - b.y); const x = snapv(avg(xs)); let y = rectOf(ns[0]).y; ns.forEach((n) => { const [, h] = size(n); n.y = snapv(y + h / 2); n.x = x; y += h + 60; }); }
+  render(); save();
+}
+function alignEdges(dirKey) {
+  const ns = selIds().map(byId).filter(Boolean);
+  if (ns.length < 2) return toast("Select two or more blocks to line up");
+  snap(); const rs = ns.map(rectOf);
+  if (dirKey === "ArrowLeft") { const m = Math.min(...rs.map((r) => r.x)); ns.forEach((n) => (n.x = m + size(n)[0] / 2)); }
+  if (dirKey === "ArrowRight") { const m = Math.max(...rs.map((r) => r.x + r.w)); ns.forEach((n) => (n.x = m - size(n)[0] / 2)); }
+  if (dirKey === "ArrowUp") { const m = Math.min(...rs.map((r) => r.y)); ns.forEach((n) => (n.y = m + size(n)[1] / 2)); }
+  if (dirKey === "ArrowDown") { const m = Math.max(...rs.map((r) => r.y + r.h)); ns.forEach((n) => (n.y = m - size(n)[1] / 2)); }
+  render(); save();
+}
+// I on an arrow: put a new block in the middle of it.
+function insertOnArrow(e) {
+  const A = byId(e.a), Bn = byId(e.b); if (!A || !Bn) return;
+  snap();
+  const n = { id: uid("n"), type: lastType, title: "", x: snapv((A.x + Bn.x) / 2), y: snapv((A.y + Bn.y) / 2) }, [w, h] = size(n), y0 = n.y;
+  for (let i = 1; i < 7 && !isFree(n.x, n.y, w, h, n); i++) n.y = y0 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 100;
+  B.nodes.push(n);
+  const e2 = Object.assign({}, e, { id: uid("e"), a: n.id, b: e.b }); delete e2.label;
+  e.b = n.id; B.edges.push(e2);
+  joinFrames(n);
+  arrowMode = false; sel = { nodes: new Set([n.id]), edge: null, group: null }; cursor = n.id;
+  render(); save(); keepVisible(n); startEdit("node", n.id, true);
 }
 
 // ================= pointer =================
@@ -438,57 +730,110 @@ function hitTarget(ev) {
   if (t.dataset.edge) return { kind: "edge", id: t.dataset.edge };
   return { kind: "group", id: t.dataset.group };
 }
+// After a drag, a block dropped outside its frame leaves it, and one dropped inside another frame joins it.
+function refreshFrames(ids, startRects) {
+  B.groups.forEach((g) => {
+    if (g.members.every((m) => ids.has(m))) return; // the whole frame moved
+    const r = startRects[g.id]; if (!r) return;
+    ids.forEach((id) => {
+      const n = byId(id), i = g.members.indexOf(id), inn = inside(n, r);
+      if (inn && i < 0) g.members.push(id); else if (!inn && i >= 0) g.members.splice(i, 1);
+    });
+  });
+  B.groups = B.groups.filter((g) => g.members.length);
+}
 // Each click redraws the board, which stops the browser's own dblclick from firing,
 // so double-clicks are detected here: two presses within 350 ms and 6 px.
 let lastDown = { t: 0, x: 0, y: 0 };
+const pts = new Map(); let pinch = null;
 function onDouble(ev, hit) {
   if (hit) { if (hit.kind === "node") sel = { nodes: new Set([hit.id]), edge: null, group: null }; render(); startEdit(hit.kind, hit.id); return; }
   const [wx, wy] = toWorld(ev.clientX, ev.clientY); addNode(wx, wy);
 }
 svg.addEventListener("pointerdown", (ev) => {
+  pts.set(ev.pointerId, [ev.clientX, ev.clientY]);
+  try { svg.setPointerCapture(ev.pointerId); } catch (e) {}
+  if (pts.size === 2) { // two fingers: pinch to zoom
+    if (drag && drag.kind === "nodes" && drag.moved) drag.start.forEach(([n, x, y]) => { n.x = x; n.y = y; });
+    drag = null; svg.classList.remove("panning");
+    const [a, b] = [...pts.values()];
+    pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, k: view.k, mx: (a[0] + b[0]) / 2, my: (a[1] + b[1]) / 2, vx: view.x, vy: view.y };
+    return;
+  }
+  if (pts.size > 2) return;
   if (editing) commitEdit(false);
   if (arrowMode) { arrowMode = false; status(); }
   const hit = hitTarget(ev), [wx, wy] = toWorld(ev.clientX, ev.clientY);
   const now = performance.now(), dbl = now - lastDown.t < 350 && Math.hypot(ev.clientX - lastDown.x, ev.clientY - lastDown.y) < 6;
   lastDown = dbl ? { t: 0, x: 0, y: 0 } : { t: now, x: ev.clientX, y: ev.clientY };
   if (dbl) { ev.preventDefault(); drag = null; onDouble(ev, hit); return; }
+  const frames = () => Object.fromEntries(B.groups.map((g) => [g.id, groupRect(g)]));
   if (hit && hit.kind === "node") {
     const cur = one();
     if (ev.shiftKey && cur && cur.id !== hit.id) { connect(cur.id, hit.id); selectNode(hit.id, false); render(); return; }
     if (!sel.nodes.has(hit.id) || ev.ctrlKey || ev.metaKey) selectNode(hit.id, ev.ctrlKey || ev.metaKey);
     cursor = hit.id;
-    drag = { kind: "nodes", sx: wx, sy: wy, start: [...sel.nodes].map((id) => { const n = byId(id); return [n, n.x, n.y]; }), before: JSON.stringify(B), moved: false };
+    drag = { kind: "nodes", sx: wx, sy: wy, start: [...sel.nodes].map((id) => { const n = byId(id); return [n, n.x, n.y]; }), before: JSON.stringify(B), moved: false, frames: frames() };
   } else if (hit && hit.kind === "group") {
     sel = { nodes: new Set(), edge: null, group: hit.id };
     const g = B.groups.find((q) => q.id === hit.id);
-    drag = { kind: "nodes", sx: wx, sy: wy, start: g.members.map(byId).filter(Boolean).map((n) => [n, n.x, n.y]), before: JSON.stringify(B), moved: false };
+    drag = { kind: "nodes", sx: wx, sy: wy, start: g.members.map(byId).filter(Boolean).map((n) => [n, n.x, n.y]), before: JSON.stringify(B), moved: false, frames: frames() };
   } else if (hit && hit.kind === "edge") {
     sel = { nodes: new Set(), edge: hit.id, group: null };
+  } else if (ev.shiftKey) {
+    drag = { kind: "box", x0: wx, y0: wy, add: ev.ctrlKey || ev.metaKey };
   } else {
-    sel = { nodes: new Set(), edge: null, group: null };
+    sel = none();
     drag = { kind: "pan", cx: ev.clientX, cy: ev.clientY, vx: view.x, vy: view.y };
     svg.classList.add("panning");
   }
-  svg.setPointerCapture(ev.pointerId);
   render();
 });
 svg.addEventListener("pointermove", (ev) => {
+  if (pts.has(ev.pointerId)) pts.set(ev.pointerId, [ev.clientX, ev.clientY]);
+  if (pinch && pts.size === 2) {
+    const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1;
+    const k = Math.min(3, Math.max(0.2, pinch.k * d / pinch.d)), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+    view.k = k; view.x = mx - (pinch.mx - pinch.vx) * (k / pinch.k); view.y = my - (pinch.my - pinch.vy) * (k / pinch.k);
+    renderSoon(); return;
+  }
   if (!drag) return;
-  if (drag.kind === "pan") { view.x = drag.vx + ev.clientX - drag.cx; view.y = drag.vy + ev.clientY - drag.cy; render(); return; }
-  const [wx, wy] = toWorld(ev.clientX, ev.clientY), dx = wx - drag.sx, dy = wy - drag.sy;
+  if (drag.kind === "pan") { view.x = drag.vx + ev.clientX - drag.cx; view.y = drag.vy + ev.clientY - drag.cy; renderSoon(); return; }
+  const [wx, wy] = toWorld(ev.clientX, ev.clientY);
+  if (drag.kind === "box") { drag.x1 = wx; drag.y1 = wy; renderSoon(); return; }
+  const dx = wx - drag.sx, dy = wy - drag.sy;
   if (Math.abs(dx) + Math.abs(dy) > 2) drag.moved = true;
   drag.start.forEach(([n, x, y]) => { n.x = snapv(x + dx); n.y = snapv(y + dy); });
-  render();
+  renderSoon();
 });
-svg.addEventListener("pointerup", () => {
-  if (drag && drag.kind === "nodes" && drag.moved) { undo.push(drag.before); redo = []; save(); }
-  drag = null; svg.classList.remove("panning");
-});
+function pointerEnd(ev) {
+  pts.delete(ev.pointerId);
+  if (pts.size < 2) pinch = null;
+  if (!drag) return;
+  if (drag.kind === "nodes" && drag.moved) { refreshFrames(new Set(drag.start.map(([n]) => n.id)), drag.frames); undo.push(drag.before); redo.length = 0; save(); }
+  if (drag.kind === "box" && drag.x1 !== undefined) {
+    const r = { x: Math.min(drag.x0, drag.x1), y: Math.min(drag.y0, drag.y1), w: Math.abs(drag.x1 - drag.x0), h: Math.abs(drag.y1 - drag.y0) };
+    const ids = B.nodes.filter((n) => inside(n, r)).map((n) => n.id);
+    sel = { nodes: new Set(drag.add ? [...sel.nodes, ...ids] : ids), edge: null, group: null }; if (ids.length) cursor = ids[0];
+  }
+  drag = null; svg.classList.remove("panning"); render();
+}
+svg.addEventListener("pointerup", pointerEnd);
+svg.addEventListener("pointercancel", pointerEnd);
+// Scroll pans (two-finger trackpad scroll too); Ctrl+scroll and pinch zoom. A mouse wheel's
+// whole-notch steps still zoom, so a mouse keeps working the way it did.
 svg.addEventListener("wheel", (ev) => {
   ev.preventDefault();
-  const k = Math.min(3, Math.max(0.2, view.k * Math.exp(-ev.deltaY * 0.0015)));
-  view.x = ev.clientX - (ev.clientX - view.x) * (k / view.k); view.y = ev.clientY - (ev.clientY - view.y) * (k / view.k); view.k = k; render();
+  const notch = !ev.deltaX && Number.isInteger(ev.deltaY) && Math.abs(ev.deltaY) >= 50 && ev.deltaMode === 0;
+  if (ev.ctrlKey || ev.metaKey || notch || ev.deltaMode === 1) {
+    const k = Math.min(3, Math.max(0.2, view.k * Math.exp(-ev.deltaY * (ev.deltaMode === 1 ? 0.05 : ev.ctrlKey && !notch ? 0.01 : 0.0015))));
+    view.x = ev.clientX - (ev.clientX - view.x) * (k / view.k); view.y = ev.clientY - (ev.clientY - view.y) * (k / view.k); view.k = k;
+  } else { view.x -= ev.deltaX; view.y -= ev.deltaY; }
+  renderSoon();
 }, { passive: false });
+// Drop a board or backup file anywhere on the page to open it.
+addEventListener("dragover", (ev) => { if ([...(ev.dataTransfer?.types || [])].includes("Files")) ev.preventDefault(); });
+addEventListener("drop", (ev) => { const f = ev.dataTransfer?.files?.[0]; if (f) { ev.preventDefault(); openFile(f); } });
 
 // ================= shortcuts: one list feeds the ? help and the cheat sheet =================
 const SHORTCUTS = [
@@ -497,37 +842,50 @@ const SHORTCUTS = [
     ["Shift Tab", "Next block below, already connected"],
     ["N", "New block, not connected"],
     ["/  K", "Type a chain: User -> API -> Orders DB : label"],
-    ["Enter", "Edit the selected block, arrow or frame"],
+    ["Enter  F2", "Edit the selected block, arrow or frame"],
     ["Shift Enter", "While typing: second line (small subtitle)"],
-    ["1…0", "Block type (the name usually picks it for you)"],
+    ["1…9", "Block type (the name usually picks it for you)"],
+    ["#ext  #db  #model", "Type tag inside a name or chain: Stripe #ext"],
+    ["H", "Highlight the selected blocks (the part you built)"],
   ]],
   ["Move around", [
     ["←↑→↓", "Jump to the nearest block that way"],
-    ["Shift ←↑→↓", "Add that block to the selection"],
+    ["Shift ←↑→↓", "Add that block to the selection (nothing selected: pan)"],
+    ["Ctrl F", "Find a block by name (#db selects every database)"],
     ["Ctrl A", "Select everything"],
     ["Esc", "Back out: arrow → block → nothing"],
     ["Alt ←↑→↓", "Move the selected blocks (add Shift: bigger steps)"],
     ["+  −  0", "Zoom in, zoom out, fit everything"],
+    [".", "Centre on the selection"],
   ]],
   ["Connect & group", [
     ["C", "Connect: pick the other block with arrows, Enter"],
     ["A", "Arrow mode: ←↑→↓ jump between arrows, Esc back"],
     ["D  B  R", "Arrow: dashed, two-way, reverse"],
+    ["I", "Arrow: insert a block in the middle of it"],
     ["G", "Frame the selected blocks"],
-    ["Shift G", "Select the frame around this block"],
+    ["Shift G", "Select the frame around this block (again: next frame)"],
     ["Delete", "Remove what's selected (a frame keeps its blocks)"],
     ["Ctrl C  Ctrl V", "Copy, paste (also into another board)"],
     ["Ctrl X", "Cut"],
     ["Ctrl D", "Duplicate the selected blocks"],
   ]],
+  ["Tidy", [
+    ["T", "Line the selection up in a row or column, even gaps"],
+    ["Shift T", "Same, the other way round"],
+    ["Ctrl Shift ←↑→↓", "Align the selection's left, top, right or bottom edges"],
+  ]],
   ["Boards & files", [
-    ["Ctrl Z  Ctrl Y", "Undo, redo"],
+    ["Ctrl Z  Ctrl Y", "Undo, redo (each board keeps its own)"],
     ["[  ]  PgUp  PgDn", "Previous / next board"],
     ["Alt N", "New board"],
     ["Alt R", "Rename board"],
-    ["Ctrl S  Ctrl O", "Save to a file, open a file"],
+    ["Ctrl S  Ctrl O", "Save to a file, open a file (or drop it on the page)"],
+    ["Ctrl Shift S", "Back up every board to one file"],
+    ["L", "Copy a link that opens a copy of this board"],
     ["Ctrl E", "Export PNG (Shift: SVG)"],
     ["F", "Presenter mode: hide the toolbars"],
+    ["Alt C", "Speed round: rebuild a diagram against the clock"],
     ["?  F1", "Show this list"],
   ]],
 ];
@@ -539,76 +897,74 @@ function shortcutsHTML() {
   return SHORTCUTS.map(([sec, rows]) => `<section><h3>${esc(sec)}</h3><table>${rows.map(([k, d]) => `<tr><td>${kbd(k)}</td><td>${esc(d)}</td></tr>`).join("")}</table></section>`).join("");
 }
 
-// ================= smart: the name picks the block type =================
-const GUESS = [
-  ["secret", /\b(secrets?|passwords?|tokens?|credentials?|vault|kms|api keys?)\b/],
-  ["clock", /\b(cron|schedule[rd]?|nightly|daily|hourly|weekly|every|timer|eventbridge)\b/],
-  ["queue", /\b(queues?|sqs|kafka|bus|topics?|streams?|kinesis|pub ?sub|rabbitmq)\b/],
-  ["database", /\b(db|database|dynamo(db)?|postgres(ql)?|mysql|sql|tables?|s3|buckets?|storage|store|lake|redis|mongo(db)?|cache|warehouse|snowflake|sharepoint)\b/],
-  ["event", /\b(webhooks?|events?|hooks?|triggers?|sns)\b/],
-  ["gateway", /\b(gateway|api|load balancer|alb|nginx|ingress|cdn|proxy|router|firewall)\b/],
-  ["person", /\b(users?|managers?|customers?|admins?|vp|svp|team|engineers?|shoppers?|clients?|recruiters?|people|person)\b/],
-  ["board", /\b(boards?|backlog|app|ui|page|dashboard|frontend|website|web|portal|form|screen)\b/],
-  ["note", /\b(note|todo|idea|tip)\b/],
-  ["service", /\b(lambda|services?|workers?|functions?|jobs?|servers?|microservices?|backend|flows?)\b/],
-];
-function guessType(text) {
-  const t = text.toLowerCase();
-  const hit = GUESS.find(([, re]) => re.test(t));
-  return hit ? hit[0] : null;
-}
-function autoType(n) {
-  if (n.manualType) return;
-  const g = guessType(n.title + " " + (n.sub || ""));
-  if (g) n.type = g;
-}
-
-// ================= smart: type a chain =================
+// ================= type a chain =================
 // "User -> API ->|charge| Payments --> Email <-> Inbox", one chain per line or separated by ;
-const ARROW = /\s*(<->|-->|->)(?:\|([^|]*)\|)?\s*/;
+// Also => → (plain), ~> -.-> (dashed), ↔ <=> (two-way) and <- ← (pointing back); spaces optional.
+const ARROW = String.raw`\s*(<-+>|<=+>|↔|-\.+->|~+>|-{2,}>|⇢|-\s*>|=+>|→|⇒|<-+|<=+|←)(?:\s*\|([^|]*)\|)?\s*`;
+const kindOf = (a) => { a = a.replace(/\s+/g, ""); return /^(<-+>|<=+>|↔)$/.test(a) ? "two" : /^(-\.+->|~+>|-{2,}>|⇢)$/.test(a) ? "dash" : /^(<-+|<=+|←)$/.test(a) ? "rev" : "plain"; };
+function linkNodes(a, b, kind, label) {
+  if (kind === "rev") [a, b] = [b, a];
+  if (a === b) return;
+  let e = B.edges.find((q) => q.a === a.id && q.b === b.id);
+  const r = !e && B.edges.find((q) => q.a === b.id && q.b === a.id);
+  if (r) { r.two = true; if (kind === "dash") r.dashed = true; if (label) r.label = label; return; } // the same link the other way: make it two-way
+  if (!e) { e = { id: uid("e"), a: a.id, b: b.id }; B.edges.push(e); }
+  if (kind === "dash") e.dashed = true;
+  if (kind === "two") e.two = true;
+  if (label) e.label = label;
+}
 function runChain(text) {
   const lines = text.split(/[\n;]/).map((l) => l.trim()).filter(Boolean);
   if (!lines.length) return;
-  const c = contentBox();
-  let row = c ? c.y + c.h + 90 : 0, last = null;
+  const c = contentBox(), findNode = (title) => B.nodes.find((q) => norm(q.title) === norm(title));
+  let row = c ? c.y + c.h + 90 : 0, last = null, newRow = false;
   lines.forEach((line) => {
     // "Orders -> Payments : charge" labels the line's last arrow (no AltGr needed for |label|)
     let tail = null;
-    const m = /^(.*(?:->|<->|-->).*?\S)\s+:\s*(.+)$/.exec(line);
-    if (m) { line = m[1]; tail = m[2].trim(); }
-    const parts = line.split(new RegExp(ARROW.source));
+    const m = /^(.*\S)(?:\s+:\s*|\s*:\s+)([^:]*\S)\s*$/.exec(line);
+    if (m && new RegExp(ARROW).test(m[1]) && !new RegExp(ARROW).test(m[2])) { line = m[1]; tail = m[2].trim(); }
+    const parts = line.split(new RegExp(ARROW));
     const names = [], links = [];
-    for (let i = 0; i < parts.length; i += 3) { names.push((parts[i] || "").trim()); if (i + 1 < parts.length) links.push([parts[i + 1], (parts[i + 2] || "").trim()]); }
+    for (let i = 0; i < parts.length; i += 3) { names.push((parts[i] || "").trim()); if (i + 1 < parts.length) links.push([kindOf(parts[i + 1]), (parts[i + 2] || "").trim()]); }
     if (tail && links.length && !links[links.length - 1][1]) links[links.length - 1][1] = tail;
-    let x = c ? c.x : 0, placedInRow = false, prev = null;
-    names.forEach((name, i) => {
-      if (!name) return;
-      const [title, sub] = name.split(/\s*\/\/\s*/); // "Orders // Lambda" gives a subtitle
-      let n = B.nodes.find((q) => q.title.toLowerCase() === title.toLowerCase());
-      if (!n) {
-        n = { id: uid("n"), type: lastType, title, x: 0, y: row };
-        if (sub) n.sub = sub;
-        autoType(n);
-        const [w] = size(n);
-        n.x = snapv(x + w / 2); n.y = snapv(row); x += w + 90; placedInRow = true;
-        B.nodes.push(n);
+    const placed = []; // [node, isNew] per name
+    let x = c ? c.x : 0, prev = null, rowHere = false;
+    names.forEach((raw, i) => {
+      const p = parseName(raw);
+      if (!p.title) { prev = null; placed.push([null, false]); return; }
+      let n = findNode(p.title);
+      const isNew = !n;
+      if (n) { if (p.sub) n.sub = p.sub; if (p.type) { n.type = p.type; n.manualType = true; delete n.guessed; } }
+      else {
+        n = { id: uid("n"), type: "service", title: p.title, x: 0, y: 0 };
+        if (p.sub) n.sub = p.sub;
+        if (p.type) { n.type = p.type; n.manualType = true; } else autoType(n);
+        // next to the block it connects to; the first new block of a fresh chain starts a row
+        const nextP = names[i + 1] !== undefined ? parseName(names[i + 1]) : null, next = nextP && nextP.title && findNode(nextP.title);
+        if (prev) [n.x, n.y] = freeSpot(prev, n, "right");
+        else if (next) [n.x, n.y] = freeSpot(next, n, "left");
+        else { const [w] = size(n); n.x = snapv(x + w / 2); n.y = snapv(row); x += w + 90; rowHere = newRow = true; }
+        B.nodes.push(n); joinFrames(n);
       }
-      if (prev && links[i - 1]) {
-        const [kind, label] = links[i - 1];
-        if (!B.edges.some((e) => e.a === prev.id && e.b === n.id)) {
-          const e = { id: uid("e"), a: prev.id, b: n.id };
-          if (kind === "-->") e.dashed = true;
-          if (kind === "<->") e.two = true;
-          if (label) e.label = label;
-          B.edges.push(e);
-        }
-      }
+      if (prev && links[i - 1]) linkNodes(prev, n, links[i - 1][0], links[i - 1][1]);
+      placed.push([n, isNew]);
       prev = last = n;
     });
-    if (placedInRow) row += 140;
+    // "A -> X -> B" with A→B already there and X new: X goes in between, the old arrow goes.
+    for (let i = 1; i + 1 < placed.length; i++) {
+      const [P, pn] = placed[i - 1], [X, xn] = placed[i], [N, nn] = placed[i + 1];
+      if (!P || !X || !N || !xn || pn || nn) continue;
+      const old = B.edges.find((e) => e.a === P.id && e.b === N.id);
+      if (!old) continue;
+      B.edges = B.edges.filter((e) => e !== old);
+      const mx = snapv((P.x + N.x) / 2), my = snapv((P.y + N.y) / 2), [w, h] = size(X);
+      if (isFree(mx, my, w, h, X)) { X.x = mx; X.y = my; }
+    }
+    if (rowHere) row += 140;
   });
   if (last) { sel = { nodes: new Set([last.id]), edge: null, group: null }; cursor = last.id; }
-  save(); fit();
+  save();
+  if (newRow) fit(); else { render(); keepVisible(last); }
 }
 
 // ================= keyboard navigation =================
@@ -632,7 +988,7 @@ function centreNode() {
   return B.nodes.reduce((b, n) => (!b || Math.hypot(n.x - cx, n.y - cy) < Math.hypot(b.x - cx, b.y - cy) ? n : b), null);
 }
 function moveTo(dirKey, extend) {
-  const from = byId(cursor) || one() || null;
+  const from = (connectFrom || sel.nodes.size) ? (byId(cursor) || one()) : null;
   const next = from ? nearest(from, DIRS[dirKey]) : centreNode();
   if (!next) return;
   if (extend && sel.nodes.size) { sel.edge = sel.group = null; sel.nodes.add(next.id); }
@@ -647,17 +1003,20 @@ function nearestEdge(p, list) {
   return best;
 }
 function selectEdge(e) {
+  if (!e) return;
   sel = { nodes: new Set(), edge: e.id, group: null };
-  render(); const m = edgeMid(e); keepRect({ x: m[0] - 50, y: m[1] - 20, w: 100, h: 40 }); status();
+  render(); const m = edgeMid(e); if (m) keepRect({ x: m[0] - 50, y: m[1] - 20, w: 100, h: 40 }); status();
 }
 // A: start on an arrow of the selected block (or the one nearest the middle of the screen).
 function enterArrowMode() {
-  if (!B.edges.length) return;
+  if (!B.edges.length) return toast("No arrows yet: C connects two blocks");
   const from = one() || byId(cursor);
   const p = from ? [from.x, from.y] : toWorld(innerWidth / 2, innerHeight / 2);
   const own = from ? B.edges.filter((e) => e.a === from.id || e.b === from.id) : [];
+  const e = nearestEdge(p, own.length ? own : B.edges);
+  if (!e) return;
   arrowMode = true;
-  selectEdge(nearestEdge(p, own.length ? own : B.edges));
+  selectEdge(e);
 }
 function moveArrow(dirKey) {
   const cur = B.edges.find((q) => q.id === sel.edge); if (!cur) return;
@@ -677,30 +1036,32 @@ function exitArrowMode(toStart) {
   const e = B.edges.find((q) => q.id === sel.edge);
   arrowMode = false;
   if (toStart && e) { sel = { nodes: new Set([e.a]), edge: null, group: null }; cursor = e.a; keepVisible(byId(e.a)); }
+  else if (!e) sel = none();
   render(); status();
 }
 function zoomBy(f) {
   const k = Math.min(3, Math.max(0.2, view.k * f)), cx = innerWidth / 2, cy = innerHeight / 2;
   view.x = cx - (cx - view.x) * (k / view.k); view.y = cy - (cy - view.y) * (k / view.k); view.k = k; render();
+  const n = one(); if (n) keepVisible(n); // zooming never loses the selected block
 }
+function widthOf(nodes) { const rs = nodes.map(rectOf); return rs.length ? Math.max(...rs.map((r) => r.x + r.w)) - Math.min(...rs.map((r) => r.x)) : 0; }
 function duplicate() {
-  if (!sel.nodes.size) return;
+  const ids = selIds(); if (!ids.length) return;
   snap();
-  const map = {};
-  [...sel.nodes].map(byId).forEach((n) => { const c = JSON.parse(JSON.stringify(n)); c.id = uid("n"); c.x += 40; c.y += 40; map[n.id] = c.id; B.nodes.push(c); });
+  const map = {}, off = widthOf(ids.map(byId)) + 60;
+  ids.map(byId).forEach((n) => { const c = JSON.parse(JSON.stringify(n)); c.id = uid("n"); c.x += off; map[n.id] = c.id; B.nodes.push(c); });
   B.edges.filter((e) => map[e.a] && map[e.b]).forEach((e) => B.edges.push(Object.assign({}, e, { id: uid("e"), a: map[e.a], b: map[e.b] })));
+  B.groups.forEach((g) => g.members.slice().forEach((m) => { if (map[m]) g.members.push(map[m]); })); // copies join their originals' frames
   sel = { nodes: new Set(Object.values(map)), edge: null, group: null }; cursor = Object.values(map)[0];
-  render(); save();
+  render(); save(); keepVisible(byId(cursor));
 }
-
 
 // ================= copy, cut, paste =================
 // Kept in localStorage, so a copy can be pasted into another board or another tab.
 const CLIP = "board-studio-clipboard";
 let pasteRound = 0;
 function copySelection() {
-  if (!sel.nodes.size) return false;
-  const ids = new Set(sel.nodes);
+  const ids = new Set(selIds()); if (!ids.size) return false;
   const data = {
     nodes: B.nodes.filter((n) => ids.has(n.id)),
     edges: B.edges.filter((e) => ids.has(e.a) && ids.has(e.b)),
@@ -713,39 +1074,71 @@ function copySelection() {
 function pasteClipboard() {
   let data;
   try { data = JSON.parse(localStorage.getItem(CLIP)); } catch (e) { data = null; }
-  if (!data || !data.nodes || !data.nodes.length) return false;
+  if (!data || !Array.isArray(data.nodes) || !data.nodes.length) return false;
   snap();
   pasteRound++;
-  const map = {}, off = 40 * pasteRound;
-  data.nodes.forEach((n) => { const c = Object.assign({}, n, { id: uid("n"), x: n.x + off, y: n.y + off }); map[n.id] = c.id; B.nodes.push(c); });
-  data.edges.forEach((e) => B.edges.push(Object.assign({}, e, { id: uid("e"), a: map[e.a], b: map[e.b] })));
-  (data.groups || []).forEach((g) => B.groups.push({ id: uid("g"), label: g.label, members: g.members.map((m) => map[m]) }));
+  const map = {}, ids = new Set(data.nodes.map((n) => n.id)), dx = (widthOf(data.nodes) + 60) * pasteRound; // beside the originals, never on top
+  data.nodes.forEach((n) => { const c = Object.assign({}, n, { id: uid("n"), x: n.x + dx, y: n.y }); map[n.id] = c.id; B.nodes.push(c); });
+  (data.edges || []).forEach((e) => { if (ids.has(e.a) && ids.has(e.b)) B.edges.push(Object.assign({}, e, { id: uid("e"), a: map[e.a], b: map[e.b] })); });
+  (data.groups || []).forEach((g) => B.groups.push({ id: uid("g"), label: g.label, members: g.members.map((m) => map[m]).filter(Boolean) }));
+  Object.values(map).forEach((id) => { if (!B.groups.some((g) => g.members.includes(id))) joinFrames(byId(id)); });
   sel = { nodes: new Set(Object.values(map)), edge: null, group: null }; cursor = Object.values(map)[0];
   render(); save(); keepVisible(byId(cursor));
   return true;
 }
 
-// ================= status line =================
+// ================= status line and toasts =================
 function status() {
   const m = document.getElementById("mode");
   let t = "";
-  if (connectFrom) t = `Connecting from “${esc(byId(connectFrom)?.title || "")}”: arrow keys to pick the other block, <kbd>Enter</kbd> to connect, <kbd>Esc</kbd> to cancel`;
-  if (!t && arrowMode) t = `Arrow mode · <kbd>←↑→↓</kbd> next arrow · <kbd>D</kbd> dashed · <kbd>B</kbd> two-way · <kbd>R</kbd> reverse · <kbd>Enter</kbd> label · <kbd>Delete</kbd> remove · <kbd>Esc</kbd> back to blocks`;
+  if (connectFrom && byId(connectFrom)) t = `Connecting from “${esc(byId(connectFrom).title)}”: arrow keys to pick the other block, <kbd>Enter</kbd> to connect, <kbd>Esc</kbd> to cancel`;
+  if (!t && arrowMode) t = `Arrow mode · <kbd>←↑→↓</kbd> next arrow · <kbd>D</kbd> dashed · <kbd>B</kbd> two-way · <kbd>R</kbd> reverse · <kbd>I</kbd> insert block · <kbd>Enter</kbd> label · <kbd>Delete</kbd> remove · <kbd>Esc</kbd> back to blocks`;
+  if (!t && editing && editing.kind === "find") { const n = editing.matches.length; t = n ? `${editing.mi + 1} of ${n} · <kbd>↑↓</kbd> next match · <kbd>Enter</kbd> go · <kbd>Esc</kbd> back` : ed.value.trim() ? "No block matches" : "Type part of a name"; }
   m.innerHTML = t; m.style.display = t ? "block" : "none";
+}
+let toastTimer = 0;
+function toast(t, ms = 2200) {
+  const el = document.getElementById("toast"); el.innerHTML = t; el.style.display = "block";
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => (el.style.display = "none"), ms);
+}
+function placeChrome() { // keep the banners just under the toolbar, however many rows it wraps to
+  const top = presenting() ? 16 : document.getElementById("bar").getBoundingClientRect().bottom + 10;
+  document.getElementById("mode").style.top = top + "px";
+  document.getElementById("toast").style.top = top + 44 + "px";
+  document.getElementById("racebar").style.top = top + "px";
 }
 
 // ================= keys =================
-function togglePresent() { document.body.classList.toggle("present"); fit(); }
+function togglePresent() {
+  document.body.classList.toggle("present"); placeChrome(); fit();
+  if (presenting()) toast("Presenter mode · <kbd>Esc</kbd> or <kbd>F</kbd> to leave", 2600);
+}
+const modalOpen = () => document.querySelector(".modal.show");
+function openModal(id) { const m = document.getElementById(id); m.classList.add("show"); m.querySelector(".card").focus(); }
+function closeModal() { const m = modalOpen(); if (m) m.classList.remove("show"); }
 document.addEventListener("keydown", (ev) => {
-  if (editing || ev.target.tagName === "SELECT" || ev.target.tagName === "INPUT") return;
-  const help = document.getElementById("help");
-  if (help.classList.contains("show")) { if (ev.key === "Escape" || ev.key === "?" || ev.key === "F1") { ev.preventDefault(); help.classList.remove("show"); } return; }
+  if (editing || ev.target.tagName === "INPUT") return;
+  if (ev.target.tagName === "SELECT") { if (ev.key === "Escape") ev.target.blur(); return; }
+  const m = modalOpen();
+  if (m) {
+    if (ev.key === "Tab") { ev.preventDefault(); return; } // focus stays in the dialog
+    if (m.id === "racepick") { racePickKey(ev); return; }
+    if (ev.key === "Escape" || ev.key === "?" || ev.key === "F1") { ev.preventDefault(); closeModal(); }
+    return;
+  }
+  // On a toolbar button, Enter, Space and Tab do what they do on any page; Esc goes back to the board.
+  if (ev.target.tagName === "BUTTON") {
+    if (ev.key === "Enter" || ev.key === " " || ev.key === "Tab") return;
+    if (ev.key === "Escape") { ev.target.blur(); return; }
+  }
   const k = ev.key, low = k.length === 1 ? k.toLowerCase() : k;
   const stop = () => ev.preventDefault();
-  // Board names: Alt+N / Alt+R (Option on a Mac), matched by the physical key because
+  // Alt+N / Alt+R / Alt+C (Option on a Mac), matched by the physical key because
   // Option+letter types a symbol on a Mac. AltGr (Ctrl+Alt on Windows) is not Alt here.
-  if (ev.altKey && !ev.ctrlKey && !ev.metaKey && ev.code === "KeyN") { stop(); document.getElementById("newBtn").onclick(); return; }
-  if (ev.altKey && !ev.ctrlKey && !ev.metaKey && ev.code === "KeyR") { stop(); document.getElementById("renBtn").onclick(); return; }
+  const plainAlt = ev.altKey && !ev.ctrlKey && !ev.metaKey;
+  if (plainAlt && ev.code === "KeyN") { stop(); document.getElementById("newBtn").onclick(); return; }
+  if (plainAlt && ev.code === "KeyR") { stop(); document.getElementById("renBtn").onclick(); return; }
+  if (plainAlt && ev.code === "KeyC") { stop(); openRacePicker(); return; }
   // On Swedish (and most non-US) keyboards [ ] | \ come from AltGr (Windows reports Ctrl+Alt) or
   // Option (Mac). When a modifier produced a symbol, treat it as that symbol, not as a shortcut.
   const symbol = k.length === 1 && !/[\p{L}\p{N}]/u.test(k);
@@ -755,23 +1148,25 @@ document.addEventListener("keydown", (ev) => {
   // undo / files / boards
   if (ctl && low === "z") { stop(); if (ev.shiftKey) { if (redo.length) { undo.push(JSON.stringify(B)); restore(redo.pop()); } } else if (undo.length) { redo.push(JSON.stringify(B)); restore(undo.pop()); } return; }
   if (ctl && low === "y") { stop(); if (redo.length) { undo.push(JSON.stringify(B)); restore(redo.pop()); } return; }
-  if (ctl && low === "s") { stop(); document.getElementById("jsonBtn").onclick(); return; }
+  if (ctl && low === "s") { stop(); if (ev.shiftKey) backupAll(); else document.getElementById("jsonBtn").onclick(); return; }
   if (ctl && low === "o") { stop(); document.getElementById("openBtn").onclick(); return; }
   if (ctl && low === "e") { stop(); document.getElementById(ev.shiftKey ? "svgBtn" : "pngBtn").onclick(); return; }
+  if (ctl && low === "f") { stop(); startEdit("find"); return; }
   if (ctl && low === "a") { stop(); sel = { nodes: new Set(B.nodes.map((n) => n.id)), edge: null, group: null }; render(); return; }
   if (ctl && low === "d") { stop(); duplicate(); return; }
   if (ctl && low === "c") { if (copySelection()) stop(); return; }
-  if (ctl && low === "x") { if (copySelection()) { stop(); removeSelection(); } return; }
+  if (ctl && low === "x") { if (copySelection()) { stop(); if (sel.group) sel = { nodes: new Set(selIds()), edge: null, group: null }; removeSelection(); } return; }
   if (ctl && low === "v") { if (pasteClipboard()) stop(); return; }
   if (ctl && k === "0") { stop(); fit(); return; }
+  if (ctl && ev.shiftKey && DIRS[k]) { stop(); alignEdges(k); return; }
   if (ctl) return;
   if (alt && DIRS[k]) {
-    stop(); if (!sel.nodes.size) return; snap();
+    stop(); const ids = selIds(); if (!ids.length) return; snap();
     const d = ev.shiftKey ? 50 : SNAP, [dx, dy] = DIRS[k];
-    sel.nodes.forEach((id) => { const n = byId(id); n.x += dx * d; n.y += dy * d; }); render(); save(); return;
+    ids.forEach((id) => { const n = byId(id); n.x += dx * d; n.y += dy * d; }); render(); save(); return;
   }
   if (alt) return;
-  if (k === "Escape" && document.body.classList.contains("present")) { stop(); togglePresent(); return; }
+  if (k === "Escape" && presenting()) { stop(); togglePresent(); return; }
 
   if (arrowMode) {
     const cur = B.edges.find((q) => q.id === sel.edge);
@@ -779,78 +1174,108 @@ document.addEventListener("keydown", (ev) => {
     else if (DIRS[k]) { stop(); moveArrow(k); return; }
     else if (k === "Escape") { stop(); exitArrowMode(true); return; }
     else if (k === "Delete" || k === "Backspace") {
-      stop(); const m = edgeMid(cur); snap();
+      stop(); const mid = edgeMid(cur); snap();
       B.edges = B.edges.filter((q) => q !== cur); save();
-      const next = nearestEdge(m, B.edges);
+      const next = nearestEdge(mid, B.edges);
       if (next) selectEdge(next); else exitArrowMode(false);
       return;
     }
     else if (low === "a") { stop(); return; }
-    else if (!["d", "b", "r", "Enter"].includes(low)) { arrowMode = false; status(); } // any other key: back to blocks
+    else if (!["d", "b", "r", "i", "Enter", "F2"].includes(low)) { arrowMode = false; status(); } // any other key: back to blocks
   }
   const e = sel.edge && B.edges.find((q) => q.id === sel.edge);
-  if (DIRS[k]) { stop(); moveTo(k, ev.shiftKey); status(); return; }
+  if (DIRS[k]) {
+    stop();
+    if (ev.shiftKey && !sel.nodes.size && !connectFrom) { const [dx, dy] = DIRS[k], g = goal || view; glideTo(g.x - dx * 200, g.y - dy * 160); return; }
+    moveTo(k, ev.shiftKey); status(); return;
+  }
   if (connectFrom) {
     if (k === "Enter") { stop(); const to = one(); if (to) connect(connectFrom, to.id); connectFrom = null; status(); return; }
-    if (k === "Escape") { stop(); sel = { nodes: new Set([connectFrom]), edge: null, group: null }; cursor = connectFrom; connectFrom = null; render(); status(); return; }
+    if (k === "Escape") { stop(); if (byId(connectFrom)) { sel = { nodes: new Set([connectFrom]), edge: null, group: null }; cursor = connectFrom; } connectFrom = null; render(); status(); return; }
   }
-  if (k === "Tab") { stop(); addNext(ev.shiftKey ? "down" : "right"); }
-  else if (k === "Enter") { stop(); if (one()) startEdit("node", one().id); else if (e) startEdit("edge", e.id); else if (sel.group) startEdit("group", sel.group); }
+  const many = () => toast("That works on one block: press <kbd>Esc</kbd>, then pick one");
+  if (k === "Tab") {
+    if (one()) { stop(); addNext(ev.shiftKey ? "down" : "right"); }
+    else if (sel.nodes.size > 1) { stop(); many(); }
+    return; // nothing selected: Tab moves to the toolbar like on any page
+  }
+  else if (k === "Enter" || k === "F2") { stop(); if (one()) startEdit("node", one().id); else if (e) startEdit("edge", e.id); else if (sel.group) startEdit("group", sel.group); else if (sel.nodes.size) many(); }
   else if (k === "Delete" || k === "Backspace") { stop(); removeSelection(); }
   else if (k === "Escape") {
-    if (sel.group) { const g = B.groups.find((q) => q.id === sel.group); sel = { nodes: new Set(g && cursor && g.members.includes(cursor) ? [cursor] : []), edge: null, group: null }; }
-    else sel = { nodes: new Set(), edge: null, group: null };
+    if (e) { sel = { nodes: new Set([e.a]), edge: null, group: null }; cursor = e.a; }
+    else if (sel.group) { const g = B.groups.find((q) => q.id === sel.group); sel = { nodes: new Set(g && cursor && g.members.includes(cursor) ? [cursor] : []), edge: null, group: null }; }
+    else sel = none();
     render();
   }
   else if (k === "/" || low === "k") { stop(); startEdit("cmd"); }
-  else if (/^[0-9]$/.test(k) && sel.nodes.size) setType(TYPES[(+k + 9) % 10][0]);
   else if (k === "0") fit();
   else if (/^[1-9]$/.test(k)) setType(TYPES[+k - 1][0]);
   else if (k === "+" || k === "=") zoomBy(1.2);
   else if (k === "-" || k === "_") zoomBy(1 / 1.2);
-  else if (low === "n") { stop(); if (one()) addNext("down", false); else { const [x, y] = toWorld(innerWidth / 2, innerHeight / 2); addNode(x, y); } }
-  else if (low === "c") { stop(); if (one()) { connectFrom = one().id; cursor = connectFrom; } status(); }
+  else if (k === ".") { const r = boxOf(selIds()); if (r) centreOn(r); }
+  else if (low === "n") { stop(); if (one()) addNext("down", false); else addLoose(); }
+  else if (low === "c") { stop(); if (one()) { connectFrom = one().id; cursor = connectFrom; } else if (sel.nodes.size > 1) many(); else toast("Select a block first, then C"); }
   else if (low === "a") { stop(); enterArrowMode(); }
   else if (low === "d" && e) { snap(); e.dashed = !e.dashed; render(); save(); }
   else if (low === "b" && e) { snap(); e.two = !e.two; render(); save(); }
   else if (low === "r" && e) { snap(); [e.a, e.b] = [e.b, e.a]; render(); save(); }
-  else if (low === "g" && ev.shiftKey) { stop(); const n = one() || byId(cursor); const g = n && B.groups.find((q) => q.members.includes(n.id)); if (g) { sel = { nodes: new Set(), edge: null, group: g.id }; render(); } }
+  else if (low === "i" && e) { stop(); insertOnArrow(e); }
+  else if ((low === "d" || low === "b" || low === "r" || low === "i") && sel.nodes.size) toast(`<kbd>${k.toUpperCase()}</kbd> works on arrows: press <kbd>A</kbd> to pick one`);
+  else if (low === "g" && ev.shiftKey) {
+    stop(); const n = one() || byId(cursor); const gs = n ? B.groups.filter((q) => q.members.includes(n.id)) : [];
+    if (gs.length) { const i = gs.findIndex((g) => g.id === sel.group); sel = { nodes: new Set(), edge: null, group: gs[(i + 1) % gs.length].id }; render(); }
+  }
   else if (low === "g") { stop(); makeGroup(); } // stop the "g" landing in the new label
+  else if (low === "t") { stop(); tidy(ev.shiftKey); }
+  else if (low === "h") { stop(); toggleHighlight(); }
+  else if (low === "l") { stop(); copyLink(); }
   else if (low === "f") { stop(); togglePresent(); }
   else if (k === "[" || k === "]" || k === "PageUp" || k === "PageDown") { stop(); const names = Object.keys(store.boards), i = names.indexOf(store.current); switchTo(names[(i + (k === "]" || k === "PageDown" ? 1 : -1) + names.length) % names.length]); }
-  else if (k === "?" || k === "F1") { stop(); help.classList.add("show"); }
+  else if (k === "?" || k === "F1") { stop(); openModal("help"); }
   status();
 });
 
 // ================= toolbar =================
 const pal = document.getElementById("palette");
-pal.innerHTML = TYPES.map(([t, name], i) => `<button class="ico" data-type="${t}" title="${name} (${(i + 1) % 10})"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3a3833" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICON[t]}</svg><small>${(i + 1) % 10}</small></button>`).join("");
+pal.innerHTML = TYPES.map(([t, name], i) => `<button class="ico" data-type="${t}" title="${name}${i < 9 ? ` (${i + 1})` : ` (#${Object.keys(TAGS).find((g) => TAGS[g] === t)})`}" aria-label="${name}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3a3833" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICON[t]}</svg><small>${i < 9 ? i + 1 : ""}</small></button>`).join("");
 pal.addEventListener("click", (ev) => { const b = ev.target.closest("[data-type]"); if (b) setType(b.dataset.type); });
 function paletteState() {
   const cur = one() ? one().type : lastType;
-  pal.querySelectorAll("[data-type]").forEach((b) => b.classList.toggle("on", b.dataset.type === cur));
+  pal.querySelectorAll("[data-type]").forEach((b) => { b.classList.toggle("on", b.dataset.type === cur); b.setAttribute("aria-pressed", b.dataset.type === cur); });
 }
 const boardSel = document.getElementById("boardSel");
 function fillBoards() { boardSel.innerHTML = Object.keys(store.boards).map((n) => `<option ${n === store.current ? "selected" : ""}>${esc(n)}</option>`).join(""); }
-function switchTo(name) { store.current = name; B = store.boards[name]; undo = []; redo = []; sel = { nodes: new Set(), edge: null, group: null }; save(); fillBoards(); fit(); }
-boardSel.addEventListener("change", () => switchTo(boardSel.value));
+function switchTo(name) {
+  if (race && name !== race.board) endRace();
+  store.current = name; B = store.boards[name]; useHist(name);
+  sel = none(); arrowMode = false; connectFrom = null; cursor = null;
+  save(); fillBoards(); showBoard(); status();
+}
+boardSel.addEventListener("change", () => { switchTo(boardSel.value); boardSel.blur(); });
+const cleanName = (s) => String(s || "").replace(/\s+/g, " ").trim().slice(0, 60);
+function uniqueName(n) { let name = n, i = 2; while (store.boards[name]) name = `${n} ${i++}`; return name; }
 document.getElementById("newBtn").onclick = () => {
-  let name = prompt("Name for the new board:", "Untitled"); if (!name) return; name = name.trim();
-  while (store.boards[name]) name += " 2";
+  const typed = cleanName(prompt("Name for the new board:", "Untitled")); if (!typed) return;
+  const name = uniqueName(typed);
   store.boards[name] = { nodes: [], edges: [], groups: [] }; switchTo(name);
 };
 document.getElementById("renBtn").onclick = () => {
-  const name = (prompt("Rename board:", store.current) || "").trim(); if (!name || store.boards[name]) return;
-  store.boards[name] = B; delete store.boards[store.current]; store.current = name; save(); fillBoards();
+  const old = store.current; let name = cleanName(prompt("Rename board:", old));
+  if (!name || name === old) return;
+  if (store.boards[name]) { name = uniqueName(name); toast(`That name is taken, so it's “${esc(name)}”`); }
+  store.boards = Object.fromEntries(Object.entries(store.boards).map(([k, v]) => [k === old ? name : k, v])); // keeps its place in the list
+  hist[name] = hist[old]; delete hist[old]; gone.add(old);
+  if (race && race.board === old) race.board = name;
+  store.current = name; save(); fillBoards();
 };
 document.getElementById("delBtn").onclick = () => {
   if (!confirm(`Delete "${store.current}"? This can't be undone.`)) return;
-  delete store.boards[store.current];
+  delete store.boards[store.current]; gone.add(store.current); delete hist[store.current];
   if (!Object.keys(store.boards).length) store.boards["Untitled"] = { nodes: [], edges: [], groups: [] };
   switchTo(Object.keys(store.boards)[0]);
 };
-document.getElementById("helpBtn").onclick = () => document.getElementById("help").classList.add("show");
-document.getElementById("help").addEventListener("click", (ev) => { if (ev.target.id === "help") ev.currentTarget.classList.remove("show"); });
+document.getElementById("helpBtn").onclick = () => openModal("help");
+document.querySelectorAll(".modal").forEach((m) => m.addEventListener("click", (ev) => { if (ev.target === m) m.classList.remove("show"); }));
 
 // ================= export =================
 function exportSVG() {
@@ -860,41 +1285,214 @@ function exportSVG() {
   return { text, w: c.w + 2 * pad, h: c.h + 2 * pad };
 }
 function download(blob, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
-const fname = () => store.current.replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-") || "board";
+const fname = (s = store.current) => String(s).replace(/[^\p{L}\p{N}\- ]+/gu, "").trim().replace(/\s+/g, "-") || "board";
+const boardData = (b) => { const c = JSON.parse(JSON.stringify(b)); delete c.view; return c; };
 document.getElementById("svgBtn").onclick = () => download(new Blob([exportSVG().text], { type: "image/svg+xml" }), fname() + ".svg");
 document.getElementById("pngBtn").onclick = () => {
-  const { text, w, h } = exportSVG(), img = new Image(), scale = 2;
-  img.onload = () => { const c = document.createElement("canvas"); c.width = w * scale; c.height = h * scale; const g = c.getContext("2d"); g.scale(scale, scale); g.drawImage(img, 0, 0); c.toBlob((b) => download(b, fname() + ".png")); };
+  const { text, w, h } = exportSVG(), img = new Image();
+  const scale = Math.max(0.1, Math.min(2, 16000 / w, 16000 / h, Math.sqrt(1.2e8 / (w * h)))); // stay inside the browser's canvas limit
+  const fail = () => toast("This board is too big for a PNG. SVG (<kbd>Ctrl Shift E</kbd>) works at any size.", 4000);
+  img.onerror = fail;
+  img.onload = () => {
+    try {
+      const c = document.createElement("canvas"); c.width = Math.round(w * scale); c.height = Math.round(h * scale);
+      const g = c.getContext("2d"); g.scale(scale, scale); g.drawImage(img, 0, 0);
+      c.toBlob((b) => (b ? download(b, fname() + ".png") : fail()));
+    } catch (e) { fail(); }
+  };
   img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(text);
 };
-document.getElementById("jsonBtn").onclick = () => download(new Blob([JSON.stringify({ name: store.current, board: B }, null, 2)], { type: "application/json" }), fname() + ".board.json");
+document.getElementById("jsonBtn").onclick = () => download(new Blob([JSON.stringify({ name: store.current, board: boardData(B) }, null, 2)], { type: "application/json" }), fname() + ".board.json");
+function backupAll() {
+  save();
+  const boards = Object.fromEntries(Object.entries(store.boards).map(([k, v]) => [k, boardData(v)]));
+  download(new Blob([JSON.stringify({ app: "board-studio", boards }, null, 2)], { type: "application/json" }), `board-studio-backup-${new Date().toISOString().slice(0, 10)}.json`);
+  toast(`Backed up ${Object.keys(boards).length} boards`);
+}
+function checkBoard(b) {
+  if (!b || !Array.isArray(b.nodes) || !Array.isArray(b.edges)) throw new Error("not a board file");
+  if (b.nodes.some((n) => !n || typeof n !== "object" || !n.id)) throw new Error("some blocks are broken");
+  return clean(b);
+}
+// Opening a board whose name is taken asks: replace it, or keep both.
+function importBoard(name, b, ask) {
+  checkBoard(b); delete b.view;
+  name = cleanName(name) || "Opened";
+  if (store.boards[name] && ask && confirm(`A board called "${name}" already exists.\nOK replaces it, Cancel keeps both.`)) { store.boards[name] = b; delete hist[name]; switchTo(name); return; }
+  name = uniqueName(name); store.boards[name] = b; switchTo(name);
+}
+async function openFile(file) {
+  try {
+    const d = JSON.parse(await file.text());
+    if (d && d.boards && typeof d.boards === "object" && !Array.isArray(d.boards)) { // a backup of every board
+      let added = 0, first = null;
+      Object.entries(d.boards).forEach(([n, b]) => {
+        try { checkBoard(b); } catch (e) { return; }
+        const same = store.boards[n] && JSON.stringify(boardData(store.boards[n])) === JSON.stringify(boardData(b));
+        if (same) return;
+        const name = uniqueName(cleanName(n) || "Opened"); store.boards[name] = b; added++; first = first || name;
+      });
+      if (first) switchTo(first); else save();
+      toast(added ? `Added ${added} boards from the backup` : "Every board in that backup is already here");
+      return;
+    }
+    importBoard(d.name || file.name.replace(/\.board\.json$|\.json$/, ""), d.board || d, true);
+  } catch (e) { alert("That file isn't a board: " + e.message); }
+}
 document.getElementById("openBtn").onclick = () => {
   const inp = document.createElement("input"); inp.type = "file"; inp.accept = ".json,application/json";
-  inp.onchange = async () => {
-    try {
-      const d = JSON.parse(await inp.files[0].text()), b = d.board || d;
-      if (!Array.isArray(b.nodes) || !Array.isArray(b.edges)) throw new Error("not a board file");
-      b.groups = Array.isArray(b.groups) ? b.groups : [];
-      let name = (d.name || inp.files[0].name.replace(/\.board\.json$|\.json$/, "")).trim() || "Opened";
-      while (store.boards[name]) name += " 2";
-      store.boards[name] = b; switchTo(name);
-    } catch (e) { alert("That file isn't a board: " + e.message); }
-  };
+  inp.onchange = () => inp.files[0] && openFile(inp.files[0]);
   inp.click();
 };
 
+// ================= share link (L): the board travels in the link itself, nothing is uploaded =================
+const b64u = (u8) => { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode(...u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+const unb64u = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+async function linkFor(b, name) {
+  const json = JSON.stringify({ name, board: boardData(b) });
+  let data;
+  try { data = "z" + b64u(new Uint8Array(await new Response(new Blob([json]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer())); }
+  catch (e) { data = "j" + b64u(new TextEncoder().encode(json)); }
+  return location.href.split("#")[0] + "#b=" + data;
+}
+async function copyLink() {
+  const url = await linkFor(B, store.current);
+  try { await navigator.clipboard.writeText(url); toast("Link copied. Whoever opens it gets their own copy of this board."); }
+  catch (e) { prompt("Copy this link:", url); }
+}
+async function readLink() {
+  const m = /#b=([zj])([\w-]+)/.exec(location.hash); if (!m) return;
+  try {
+    const bytes = unb64u(m[2]);
+    const json = m[1] === "z" ? await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text() : new TextDecoder().decode(bytes);
+    const d = JSON.parse(json);
+    importBoard(cleanName(d.name || "Shared") + " (shared)", d.board, false);
+    toast("Opened the shared board");
+  } catch (e) { toast("That link's board couldn't be read"); }
+  history.replaceState(null, "", location.pathname + location.search);
+}
+document.getElementById("linkBtn").onclick = copyLink;
+
+// ================= speed round (Alt C) =================
+// Same target, fastest correct rebuild wins. Layout never counts; names compare without case.
+const RACEKEY = "board-studio-races";
+const raceResults = () => { try { return JSON.parse(localStorage.getItem(RACEKEY)) || {}; } catch (e) { return {}; } };
+const fmt = (ms) => { const s = ms / 1000; return `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, "0")}`; };
+function raceRounds() {
+  const own = !/^Race · /.test(store.current) && B.nodes.length ? [{ name: store.current, board: B, own: true }] : [];
+  return [...Object.entries(EXAMPLES).map(([name, board]) => ({ name, board })), ...own];
+}
+function openRacePicker() {
+  const res = raceResults();
+  document.getElementById("raceList").innerHTML = raceRounds().map((r, i) => {
+    const best = (res[r.name] || [])[0];
+    return `<li data-i="${i}"><kbd>${i + 1}</kbd> <span>${r.own ? "This board: " : ""}${esc(r.name)} <span class="dim">· ${r.board.nodes.length} blocks, ${r.board.edges.length} arrows</span></span><span class="best">${best ? "best " + fmt(best.ms) + " · " + best.keys + " keys" : ""}</span></li>`;
+  }).join("");
+  openModal("racepick");
+}
+document.getElementById("raceList").addEventListener("click", (ev) => { const li = ev.target.closest("li"); if (li) pickRound(+li.dataset.i); });
+function racePickKey(ev) {
+  ev.preventDefault();
+  if (ev.key === "Escape") return closeModal();
+  if (ev.key.toLowerCase() === "o") {
+    closeModal();
+    const inp = document.createElement("input"); inp.type = "file"; inp.accept = ".json,application/json";
+    inp.onchange = async () => { try { const d = JSON.parse(await inp.files[0].text()); startRace(d.name || inp.files[0].name.replace(/\.board\.json$|\.json$/, ""), checkBoard(d.board || d)); } catch (e) { alert("That file isn't a board: " + e.message); } };
+    inp.click(); return;
+  }
+  if (/^[1-9]$/.test(ev.key)) pickRound(+ev.key - 1);
+}
+function pickRound(i) { const r = raceRounds()[i]; if (!r) return; closeModal(); startRace(r.name, r.board); }
+function targetSVG(b) { const keepB = B, keepSel = sel; B = b; sel = none(); const t = exportSVG().text; B = keepB; sel = keepSel; return t; }
+function startRace(name, board) {
+  const target = clean(JSON.parse(JSON.stringify(board)));
+  if (!target.nodes.length) return toast("That board is empty: nothing to race against");
+  const bname = uniqueName("Race · " + cleanName(name));
+  store.boards[bname] = { nodes: [], edges: [], groups: [] };
+  switchTo(bname);
+  race = { name: cleanName(name), target, want: sig(target), board: bname, start: 0, keys: 0, done: 0 };
+  document.getElementById("targetSvg").innerHTML = targetSVG(target);
+  document.getElementById("target").style.display = "block";
+  clearInterval(raceTimer); raceTimer = setInterval(raceBar, 100); raceBar();
+  toast("Rebuild the target · the clock starts on your first key", 3000);
+}
+function endRace() {
+  race = null; clearInterval(raceTimer);
+  document.getElementById("target").style.display = "none";
+  document.getElementById("racebar").style.display = "none";
+}
+function sig(b) {
+  const T = new Map(b.nodes.map((n) => [n.id, norm(n.title)]));
+  return {
+    nodes: b.nodes.map((n) => `${norm(n.title)}|${n.type}|${norm(n.sub)}`),
+    edges: b.edges.map((e) => { let a = T.get(e.a), c = T.get(e.b); if (e.two && a > c) [a, c] = [c, a]; return `${a}${e.two ? "<>" : ">"}${c}|${e.dashed ? 1 : 0}|${norm(e.label)}`; }),
+    groups: b.groups.map((g) => `${norm(g.label)}|${g.members.map((m) => T.get(m)).sort().join(",")}`),
+  };
+}
+function matched(have, want) { const left = new Map(); want.forEach((w) => left.set(w, (left.get(w) || 0) + 1)); let c = 0; have.forEach((h) => { if (left.get(h)) { c++; left.set(h, left.get(h) - 1); } }); return c; }
+function raceScore() {
+  const have = sig(B), want = race.want, out = {};
+  ["nodes", "edges", "groups"].forEach((k) => (out[k] = [matched(have[k], want[k]), want[k].length, have[k].length]));
+  return out;
+}
+function raceCheck() {
+  if (!race || race.done || store.current !== race.board || !race.start) return;
+  const s = raceScore();
+  if (Object.values(s).every(([m, w, h]) => m === w && h === w)) {
+    race.done = performance.now();
+    const ms = Math.round(race.done - race.start), res = raceResults(), list = res[race.name] || [];
+    list.push({ ms, keys: race.keys, at: new Date().toISOString().slice(0, 10) }); list.sort((a, b) => a.ms - b.ms);
+    res[race.name] = list.slice(0, 10);
+    try { localStorage.setItem(RACEKEY, JSON.stringify(res)); } catch (e) {}
+    const rank = list.findIndex((r) => r.ms === ms) + 1;
+    toast(`Done in ${fmt(ms)} with ${race.keys} keys${rank === 1 ? " · new best!" : ` · #${rank}, best ${fmt(list[0].ms)}`}`, 6000);
+    raceBar();
+  }
+}
+function raceBar() {
+  const bar = document.getElementById("racebar");
+  if (!race) { bar.style.display = "none"; return; }
+  const s = raceScore(), t = race.start ? (race.done || performance.now()) - race.start : 0;
+  bar.className = race.done ? "done" : "";
+  bar.textContent = `${race.done ? "✓ " : ""}${fmt(t)} · ${race.keys} keys · blocks ${s.nodes[0]}/${s.nodes[1]} · arrows ${s.edges[0]}/${s.edges[1]}` + (s.groups[1] ? ` · frames ${s.groups[0]}/${s.groups[1]}` : "");
+  bar.style.display = "block";
+  if (race.done) clearInterval(raceTimer);
+}
+document.addEventListener("keydown", (ev) => { // counts every key, typing included
+  if (!race || race.done || store.current !== race.board || modalOpen()) return;
+  if (["Shift", "Control", "Alt", "Meta", "AltGraph"].includes(ev.key)) return;
+  if (!race.start) race.start = performance.now();
+  race.keys++;
+}, true);
+document.getElementById("raceBtn").onclick = openRacePicker;
+
+// ================= other tabs =================
+// Another tab saved: take its boards, and its copy of this board unless we're mid-edit here.
+addEventListener("storage", (ev) => {
+  if (ev.key !== KEY) return;
+  const latest = readStore(); if (!latest) return;
+  const theirs = latest.boards[store.current];
+  if (theirs && !editing && !drag) B = theirs; else latest.boards[store.current] = B;
+  store.boards = latest.boards;
+  if (sel.nodes.size) sel.nodes = new Set([...sel.nodes].filter((id) => byId(id)));
+  fillBoards(); render();
+});
+
 // ================= start =================
-const upd = new Date("2026-11-17T00:00:00"), days = Math.floor((Date.now() - upd) / 864e5);
-document.getElementById("stamp").textContent = "Updated 17 Nov 2026 · " + (days <= 0 ? "today" : days === 1 ? "1 day ago" : days + " days ago");
-addEventListener("resize", render);
-window.__board = { get state() { return B; }, fit, view: () => view, examples: EXAMPLES, select: (ids) => { sel = { nodes: new Set(ids), edge: null, group: null }; cursor = ids[0]; render(); }, selection: () => sel, arrowMode: () => arrowMode };
-fillBoards();
+const upd = new Date("2026-11-29T00:00:00"), days = Math.floor((Date.now() - upd) / 864e5);
+document.getElementById("stamp").textContent = "Updated 29 Nov 2026 · " + (days <= 0 ? "today" : days === 1 ? "1 day ago" : days + " days ago");
+addEventListener("resize", () => { placeChrome(); render(); });
+window.__board = { get state() { return B; }, fit, view: () => view, examples: EXAMPLES, select: (ids) => { sel = { nodes: new Set(ids), edge: null, group: null }; cursor = ids[0]; render(); }, selection: () => sel, arrowMode: () => arrowMode, race: () => race, startRace, linkFor, guessType };
+fillBoards(); boardSelReady = true;
 document.getElementById("helpBody").innerHTML = shortcutsHTML();
 document.getElementById("cheatBody").innerHTML = shortcutsHTML();
 document.getElementById("osname").textContent = MAC ? "Mac" : "Windows / Linux";
 document.querySelectorAll(".ctlname").forEach((e) => (e.textContent = MAC ? "Cmd" : "Ctrl"));
-if (/[?&]cheatsheet\b/.test(location.search)) document.body.classList.add("cheat");
-Promise.all([document.fonts.load(FONT), document.fonts.load(SUBFONT)]).catch(() => {}).then(fit);
+if (/[?&]cheatsheet\b/.test(location.search)) { document.body.classList.add("cheat"); document.documentElement.classList.add("cheatpage"); }
+placeChrome();
+render();
+// Titles are measured in the real font, so the layout cache starts over once it has loaded.
+Promise.all([document.fonts.load(FONT), document.fonts.load(SUBFONT)]).catch(() => {}).then(() => { LC.clear(); TW.clear(); placeChrome(); showBoard(); readLink(); });
 })();
 </script>
 </body>
