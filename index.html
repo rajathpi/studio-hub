@@ -87,6 +87,10 @@
   h1 span, h1 em { text-shadow: inherit; color: var(--h-muted); }
 
   /* the theme slider: fixed top-right, no labels */
+  .hub-home { color: inherit; text-decoration: none; cursor: pointer; }
+  .hub-home::before { content: "\2190  "; opacity: .45; }
+  .hub-home:hover::before, .hub-home:focus-visible::before { opacity: 1; }
+  .hub-home:hover { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
   .hub-theme { position: fixed; top: 14px; right: 16px; z-index: 9999; }
   .hub-theme button { all: unset; box-sizing: border-box; position: relative; display: block; width: 52px; height: 22px; border-radius: 999px; cursor: pointer;
     background: linear-gradient(90deg, #f1efe9, #c9c4b7 38%, #3f3f46 62%, #09090b); border: 1px solid var(--h-border2); touch-action: none; }
@@ -250,6 +254,13 @@ window.GROUPS = ["Screenshots and images", "Documents", "Text and code", "Everyd
   // Another tab changed it: follow along.
   window.addEventListener("storage", (e) => { if (e.key === "hubTheme") { root.dataset.theme = e.newValue === "dark" ? "dark" : "light"; sync(); } });
   sync();
+  // The page title doubles as the way back to the hub (issue #17); the hub itself has nowhere to go back to.
+  const h1 = document.querySelector("h1");
+  if (h1 && !h1.closest("a") && !/(^|\/)(index\.html)?$/.test(location.pathname)) {
+    const a = document.createElement("a");
+    a.href = "index.html"; a.className = "hub-home"; a.title = "Back to Studio Hub";
+    a.append(...h1.childNodes); h1.append(a);
+  }
 })();
 </script>
 <!-- /studio-hub theme slider -->

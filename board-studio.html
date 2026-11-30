@@ -18,6 +18,9 @@
   button, select { font:inherit; color:var(--ink); background:transparent; border:0; border-radius:7px; padding:6px 9px; cursor:pointer; }
   button:hover, select:hover { background:var(--hover); }
   button:focus-visible, select:focus-visible { outline:2px solid var(--sel); outline-offset:1px; }
+  a.home { color:var(--ink); text-decoration:none; border-radius:7px; padding:6px 9px; }
+  a.home:hover { background:var(--hover); }
+  a.home:focus-visible { outline:2px solid var(--sel); outline-offset:1px; }
   button.on { background:#e8effc; color:var(--sel); }
   #boardSel { max-width:220px; text-overflow:ellipsis; }
   .ico { display:grid; place-items:center; width:32px; height:32px; padding:0; position:relative; }
@@ -81,6 +84,7 @@
 </head>
 <body>
 <div id="bar">
+  <div class="grp"><a class="home" href="index.html" title="Back to Studio Hub">&larr; Hub</a></div>
   <div class="grp">
     <select id="boardSel" title="Switch board" aria-label="Board"></select>
     <button id="newBtn" title="New empty board (Alt N)">New</button>
