@@ -30,6 +30,13 @@
   // Another tab changed it: follow along.
   window.addEventListener("storage", (e) => { if (e.key === "hubTheme") { root.dataset.theme = e.newValue === "dark" ? "dark" : "light"; sync(); } });
   sync();
+  // The page title doubles as the way back to the hub (issue #17); the hub itself has nowhere to go back to.
+  const h1 = document.querySelector("h1");
+  if (h1 && !h1.closest("a") && !/(^|\/)(index\.html)?$/.test(location.pathname)) {
+    const a = document.createElement("a");
+    a.href = "index.html"; a.className = "hub-home"; a.title = "Back to Studio Hub";
+    a.append(...h1.childNodes); h1.append(a);
+  }
 })();
 </script>
 <!-- /studio-hub theme slider -->
