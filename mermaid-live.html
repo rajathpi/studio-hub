@@ -4746,16 +4746,27 @@ globalThis["mermaid"] = globalThis.__esbuild_esm_mermaid_nm["mermaid"].default;
   }
 
   // ======================= tree UI =======================
+  let treeGen = 0;
   async function renderTree() {
+    const gen = ++treeGen;
     if (!backend) {
       treeEl.style.display = 'none';
       emptyEl.style.display = 'flex';
+      return;
+    }
+    // A folder that was moved or deleted on disk fails every read and write, so drop it instead of showing it as empty.
+    try { await backend.list(''); } catch (e) {
+      const name = backend.name;
+      await closeProject();
+      document.getElementById('emptyMsg').textContent = 'The folder "' + name + '" can no longer be found (moved, renamed or deleted). Open it again from its new place.';
+      setStatus('Folder "' + name + '" not found');
       return;
     }
     treeEl.style.display = 'block';
     emptyEl.style.display = 'none';
     const frag = document.createDocumentFragment();
     await buildDir('', 0, frag);
+    if (gen !== treeGen) return; // a newer refresh started; don't wipe its rows (e.g. a new-file name box)
     treeEl.innerHTML = '';
     treeEl.appendChild(frag);
   }
