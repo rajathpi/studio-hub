@@ -76,7 +76,11 @@ Watermarks come as a single stamp, a diagonal run, or a tiled grid, with size, o
 
 Going the other way, **PDF → Word** produces a genuine `.docx`: heading levels are inferred from font sizes, bold runs and font families are carried over, and each PDF page becomes a page break. **PDF → images** renders JPG, PNG or WebP at DPI presets from screen (150) to archival (600), for all pages, the first page, a custom range, or a visual selection.
 
-### Markdown Studio — [`markdown-studio.html`](markdown-studio.html)
+### Markdown Studio — [`markdown-studio-v2.html`](markdown-studio-v2.html)
+
+Version 2 adds diagrams, a contents sidebar and real files. A `mermaid` code block renders as a diagram; click one to see it full screen, then zoom with the wheel and drag to move around. The contents sidebar lists the headings and marks where you are. In Chrome and Edge, **Open** (or dropping a file on the page) links the page to that file: **Save** writes back to it, keeping its line endings, and changes made in another app load on their own. If the file changed on disk while you have unsaved edits, your edits are kept and Save asks before overwriting. The PDF includes the diagrams. Mermaid loads from `vendor/` only when a document has a diagram. Firefox and Safari have no file linking, so Save downloads a copy there, as before. Version 1 below is still in the repo.
+
+#### Version 1 — [`markdown-studio.html`](markdown-studio.html)
 
 Paste or type markdown on the left and it renders on the right as you type: GitHub-flavoured tables, task lists, strikethrough, fenced code. **Download PDF** makes a clean, text-selectable PDF in one click: type a file name, press Enter, done (A4 or Letter, page numbers, headings never stranded at a page bottom). It also opens and saves `.md` files (or drop one on the page), copies or exports the rendered HTML, prints, and keeps your draft between visits. Pasted HTML is sanitized, so scripts never run.
 
