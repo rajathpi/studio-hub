@@ -13,6 +13,7 @@ third-party script requests and works offline after the first visit.
 | jspdf.umd.min.js | jsPDF | 2.5.1 | MIT |
 | html2canvas.min.js | html2canvas | 1.4.1 | MIT |
 | docx-preview.min.js | docx-preview | 0.3.7 | Apache-2.0 |
+| mermaid.min.js | Mermaid (used by Markdown Studio v2) | 11.17.2 | MIT |
 
 Sources: cdnjs.cloudflare.com (all but docx-preview) and unpkg.com (docx-preview).
 Load JSZip before docx-preview.
