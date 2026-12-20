@@ -122,7 +122,7 @@ const TYPES = [
   ["service", "Service", "#e9f0fb"], ["database", "Database", "#e6f4ec"], ["queue", "Queue", "#fbf1e1"], ["event", "Event", "#fdeaea"],
   ["gateway", "Gateway", "#efe9fb"], ["board", "App / UI", "#eef2f6"], ["person", "Person", "#f3ece4"], ["external", "External / third party", "#f1f0ed"],
   ["model", "ML model", "#f3eafb"], ["dataset", "Dataset", "#e7f3ef"], ["mobile", "Mobile app", "#e9f1fb"], ["clock", "Schedule", "#e8f3f5"],
-  ["secret", "Secret", "#f6efd9"], ["note", "Note", "#fff6c9"],
+  ["secret", "Secret", "#f6efd9"], ["repo", "Code repository", "#eceef9"], ["monitor", "Monitoring", "#fcebe4"], ["note", "Note", "#fff6c9"],
 ];
 const FILL = Object.fromEntries(TYPES.map((t) => [t[0], t[2]]));
 const TYPENAME = Object.fromEntries(TYPES.map((t) => [t[0], t[1]]));
@@ -140,11 +140,13 @@ const ICON = {
   mobile: '<path d="M9 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M11 17.5h2"/>',
   clock: '<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>',
   secret: '<circle cx="8" cy="12" r="3.6"/><path d="M11.6 12H20M17 12v3M20 12v2.4"/>',
+  repo: '<circle cx="7" cy="5.5" r="2"/><circle cx="7" cy="18.5" r="2"/><circle cx="17" cy="8" r="2"/><path d="M7 7.5v9M17 10c0 3-4 3.5-8.6 6.4"/>',
+  monitor: '<path d="M4 5h16v11H4zM9 20h6M12 16v4"/><path d="M6.5 12.5 9 10l2.5 2 3-4 3 3"/>',
   note: '<path d="M5 4h14v11l-5 5H5z"/><path d="M14 20v-5h5M8 9h8M8 12.5h5"/>',
 };
 const TAGS = { service: "service", svc: "service", db: "database", database: "database", queue: "queue", q: "queue", event: "event", gateway: "gateway", gw: "gateway",
   app: "board", ui: "board", web: "board", board: "board", person: "person", user: "person", ext: "external", external: "external", model: "model", ml: "model",
-  dataset: "dataset", data: "dataset", mobile: "mobile", phone: "mobile", schedule: "clock", cron: "clock", clock: "clock", secret: "secret", note: "note" };
+  dataset: "dataset", data: "dataset", mobile: "mobile", phone: "mobile", schedule: "clock", cron: "clock", clock: "clock", secret: "secret", repo: "repo", git: "repo", code: "repo", monitor: "monitor", alarm: "monitor", metrics: "monitor", note: "note" };
 const FONT = '600 16px "Inter Tight", "Segoe UI", system-ui, sans-serif';
 const SUBFONT = '500 12.5px "Inter Tight", "Segoe UI", system-ui, sans-serif';
 const EDGEFONT = '500 13px "Inter Tight", "Segoe UI", system-ui, sans-serif';
@@ -478,6 +480,8 @@ const GUESS = [
   ["external", /^(stripe|okta|twilio|sentry|sendgrid|paypal|auth0|slack|github|openai|anthropic|salesforce|external|thirdparty|vendor|partner|saas|mailchimp|klarna|bankid|adyen|shopify|provider)$/],
   ["person", /^(users?|managers?|customers?|admins?|vp|svp|team|engineers?|shoppers?|clients?|recruiters?|people|person|buyers?|sellers?|drivers?|riders?|students?|doctors?|patients?|operators?|analysts?|alice|bob)$/],
   ["board", /^(boards?|backlog|kanban|app|apps|ui|page|pages|dashboards?|frontend|website|web|portal|forms?|screens?|browser|spa)$/],
+  ["repo", /^(repos?|repository|repositories|git|gitlab|bitbucket|monorepo|codebase|code|terraform|iac)$/],
+  ["monitor", /^(monitoring|monitors?|alarms?|alerts?|alerting|metrics|cloudwatch|grafana|prometheus|datadog|logs?|logging|observability|telemetry)$/],
   ["note", /^(notes?|todos?|ideas?|tips?|assumptions?|questions?)$/],
   ["service", /^(lambda|services?|workers?|functions?|jobs?|servers?|microservices?|backend|flows?|pipelines?|etl|cluster|pods?|containers?|builder|resizer)$/],
 ];
